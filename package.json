@@ -1,0 +1,12 @@
+{
+  "name": "ai-video-channel-hub",
+  "version": "1.0.0",
+  "description": "AI動画専門チャンネル (@AI動画専門チャンネル-x1k) 本番用Webサイト & APIサーバー（依存パッケージゼロ）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
