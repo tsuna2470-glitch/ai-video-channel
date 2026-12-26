@@ -1,0 +1,2489 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>デュアル・シミュレーター PRO | 旅客機 &amp; 車 + 衛星マップ</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg-dark: #060a14;
+      --bg-panel: #0c1222;
+      --bg-card: rgba(10, 16, 30, 0.78);
+      --border: rgba(148, 163, 184, 0.22);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-flight: #38bdf8;
+      --accent-flight-dim: rgba(56, 189, 248, 0.2);
+      --accent-car: #f97316;
+      --accent-car-dim: rgba(249, 115, 22, 0.2);
+      --hud-green: #22f58d;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #facc15;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-user-drag: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      touch-action: manipulation;
+      overscroll-behavior: none;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      font-family: "Inter", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", system-ui, sans-serif;
+    }
+
+    canvas, .controls-bar, .dpad, .pad-cluster, .mt-paddles, .ctrl-btn {
+      touch-action: none;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      max-width: 100%;
+      overflow: hidden;
+    }
+
+    /* Header & Tabs */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 12px;
+      background: rgba(6, 10, 20, 0.96);
+      border-bottom: 1px solid var(--border);
+      z-index: 30;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent-flight), var(--accent-car));
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+      flex-shrink: 0;
+    }
+
+    .pro-badge {
+      font-size: 0.62rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: linear-gradient(135deg, #0284c7, #f97316);
+      color: #fff;
+      letter-spacing: 0.06em;
+    }
+
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(30, 41, 59, 0.75);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.83rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover { color: var(--text-main); }
+
+    .tab-btn.active[data-tab="flight"] {
+      background: var(--accent-flight-dim);
+      color: #e0f2fe;
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.5);
+    }
+
+    .tab-btn.active[data-tab="car"] {
+      background: var(--accent-car-dim);
+      color: #ffedd5;
+      box-shadow: inset 0 0 0 1px rgba(249, 115, 22, 0.5);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 31px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.7);
+      color: var(--text-main);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .icon-btn:hover {
+      background: rgba(51, 65, 85, 0.9);
+      border-color: rgba(148, 163, 184, 0.45);
+    }
+
+    .icon-btn.muted { color: var(--text-muted); }
+
+    /* Viewport */
+    .viewport-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+      background: #000;
+    }
+
+    .sim-panel {
+      position: absolute;
+      inset: 0;
+      display: none;
+      width: 100%;
+      height: 100%;
+    }
+
+    .sim-panel.active { display: block; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Real-World Satellite Map Widget (Leaflet + Esri World Imagery) */
+    .sat-map-box {
+      position: absolute;
+      top: 66px;
+      right: 10px;
+      width: 210px;
+      height: 158px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.42);
+      background: #0b1120;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.55);
+      z-index: 9;
+      display: flex;
+      flex-direction: column;
+      transition: width 0.22s ease, height 0.22s ease, top 0.22s ease, right 0.22s ease;
+    }
+
+    .sat-map-box.expanded {
+      width: min(46vw, 480px);
+      height: min(56vh, 400px);
+    }
+
+    .sat-map-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 3px 6px;
+      background: rgba(6, 10, 20, 0.9);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      font-size: 0.62rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      z-index: 2;
+      flex-shrink: 0;
+    }
+
+    .sat-map-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sat-map-actions {
+      display: flex;
+      gap: 3px;
+    }
+
+    .sat-mini-btn {
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(30, 41, 59, 0.85);
+      color: #e2e8f0;
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 0.58rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sat-mini-btn:hover { background: rgba(51, 65, 85, 1); }
+
+    .sat-map-container {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      background: #0f172a;
+    }
+
+    .leaflet-control-attribution {
+      font-size: 7px !important;
+      background: rgba(6, 10, 20, 0.65) !important;
+      color: #94a3b8 !important;
+      padding: 0 3px !important;
+    }
+    .leaflet-control-attribution a { color: #cbd5e1 !important; }
+
+    /* HUD Badges */
+    .hud-top {
+      position: absolute;
+      top: 9px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: flex-start;
+    }
+
+    .hud-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 5px 9px;
+      min-width: 66px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    }
+
+    .hud-label {
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .hud-val {
+      font-size: 0.98rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+
+    .hud-unit {
+      font-size: 0.64rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-left: 2px;
+    }
+
+    .hud-val.flight { color: #7dd3fc; }
+    .hud-val.car { color: #fdba74; }
+    .hud-val.good { color: #4ade80; }
+
+    /* Sub-controls inside HUD */
+    .hud-pills {
+      display: flex;
+      gap: 3px;
+      pointer-events: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+    }
+
+    .pill-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 4px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .pill-btn:hover { color: #e2e8f0; }
+    .pill-btn.active { background: rgba(255, 255, 255, 0.18); color: #fff; }
+    .pill-btn.active.flight-accent {
+      background: rgba(56, 189, 248, 0.3);
+      color: #e0f2fe;
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.55);
+    }
+    .pill-btn.active.car-accent {
+      background: rgba(249, 115, 22, 0.34);
+      color: #ffedd5;
+      box-shadow: inset 0 0 0 1px rgba(249, 115, 22, 0.6);
+    }
+    .pill-btn.active.mt-accent {
+      background: rgba(239, 68, 68, 0.36);
+      color: #fee2e2;
+      box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.65);
+    }
+    .pill-btn.warn-btn { color: #fde047; }
+    .pill-btn.warn-btn:hover { background: rgba(234, 179, 8, 0.2); }
+
+    /* Master Warning & GPWS Annunciator Stack */
+    .alarm-stack {
+      position: absolute;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    .alarm-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 14px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+      animation: blinkAlarm 0.55s infinite alternate;
+    }
+    .alarm-pill.crit { background: rgba(220, 38, 38, 0.94); color: #fff; box-shadow: 0 0 22px rgba(239, 68, 68, 0.75); }
+    .alarm-pill.caution { background: rgba(217, 119, 6, 0.94); color: #fff; box-shadow: 0 0 16px rgba(245, 158, 11, 0.65); }
+    .alarm-pill.info { background: rgba(2, 132, 199, 0.92); color: #fff; animation: none; box-shadow: 0 0 16px rgba(56, 189, 248, 0.6); }
+
+    @keyframes blinkAlarm {
+      from { opacity: 1; transform: scale(1); }
+      to { opacity: 0.58; transform: scale(0.98); }
+    }
+
+    .hud-alert {
+      position: absolute;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      background: rgba(239, 68, 68, 0.9);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(239, 68, 68, 0.45);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.14s ease;
+      z-index: 12;
+      white-space: nowrap;
+    }
+    .hud-alert.show { opacity: 1; }
+    .hud-alert.car-boost { background: rgba(249, 115, 22, 0.94); box-shadow: 0 4px 18px rgba(249, 115, 22, 0.55); }
+    .hud-alert.shift-warn { background: rgba(220, 38, 38, 0.95); animation: blinkAlarm 0.25s infinite alternate; }
+
+    /* Flight EICAS Panel */
+    .eicas-strip {
+      position: absolute;
+      bottom: 66px;
+      left: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      pointer-events: none;
+      z-index: 7;
+    }
+
+    .eicas-lamp {
+      font-size: 0.6rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      padding: 3px 6px;
+      border-radius: 4px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      color: #64748b;
+    }
+    .eicas-lamp.on-green { color: #4ade80; border-color: rgba(74, 222, 128, 0.55); background: rgba(20, 83, 45, 0.6); }
+    .eicas-lamp.on-amber { color: #fde047; border-color: rgba(250, 204, 21, 0.65); background: rgba(113, 63, 18, 0.7); }
+    .eicas-lamp.on-red { color: #fecaca; border-color: rgba(248, 113, 113, 0.85); background: rgba(127, 29, 29, 0.86); }
+
+    /* Start / Pause Overlay */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(2, 6, 23, 0.56);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      z-index: 25;
+      padding: 16px;
+    }
+
+    .overlay.hidden { display: none; }
+
+    .overlay-card {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(11, 18, 34, 0.94);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .overlay-icon { font-size: 2.2rem; margin-bottom: 4px; }
+    .overlay-title { font-size: 1.24rem; font-weight: 800; margin-bottom: 6px; }
+    .overlay-desc {
+      font-size: 0.81rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+
+    .key-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      text-align: left;
+      margin-bottom: 14px;
+      background: rgba(2, 6, 23, 0.5);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 0.74rem;
+    }
+
+    .key-item { display: flex; align-items: center; gap: 5px; color: #cbd5e1; }
+
+    kbd {
+      display: inline-block;
+      padding: 2px 5px;
+      font-size: 0.67rem;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #f8fafc;
+      background: rgba(51, 65, 85, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .start-btn {
+      width: 100%;
+      padding: 11px 18px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .start-btn:hover { filter: brightness(1.08); }
+    .start-btn:active { transform: scale(0.98); }
+    .start-btn.flight { background: linear-gradient(135deg, #0284c7, #38bdf8); box-shadow: 0 6px 22px rgba(56, 189, 248, 0.4); }
+    .start-btn.car { background: linear-gradient(135deg, #ea580c, #f97316); box-shadow: 0 6px 22px rgba(249, 115, 22, 0.4); }
+
+    /* Bottom Touch Controls Bar */
+    .controls-bar {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    .pad-cluster { display: flex; gap: 5px; pointer-events: auto; align-items: flex-end; }
+    .mt-paddles { display: none; gap: 5px; pointer-events: auto; }
+    .mt-paddles.visible { display: flex; }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(2, 40px);
+      gap: 4px;
+      pointer-events: auto;
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      height: 40px;
+      padding: 0 9px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(11, 18, 34, 0.66);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: #f8fafc;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: none;
+      transition: background 0.09s ease, transform 0.08s ease;
+    }
+
+    .ctrl-btn span.sub { font-size: 0.56rem; font-weight: 600; color: #cbd5e1; line-height: 1; margin-top: 2px; }
+    .ctrl-btn.pressed, .ctrl-btn:active { background: rgba(56, 189, 248, 0.58); border-color: rgba(125, 211, 252, 0.85); transform: scale(0.95); }
+    .sim-panel[data-mode="car"] .ctrl-btn.pressed, .sim-panel[data-mode="car"] .ctrl-btn:active { background: rgba(249, 115, 22, 0.62); border-color: rgba(253, 186, 116, 0.9); }
+    .ctrl-btn.accent-flight { background: rgba(2, 132, 199, 0.62); border-color: rgba(56, 189, 248, 0.65); }
+    .ctrl-btn.accent-car { background: rgba(234, 88, 12, 0.64); border-color: rgba(249, 115, 22, 0.7); }
+    .ctrl-btn.paddle { background: rgba(15, 23, 42, 0.84); border-color: rgba(248, 113, 113, 0.55); color: #fecaca; height: 48px; min-width: 48px; }
+    .ctrl-btn.tall { height: 50px; min-width: 54px; }
+
+    .dpad .up { grid-column: 2; grid-row: 1; }
+    .dpad .left { grid-column: 1; grid-row: 2; }
+    .dpad .down { grid-column: 2; grid-row: 2; }
+    .dpad .right { grid-column: 3; grid-row: 2; }
+
+    .mini-bar { width: 64px; height: 6px; background: rgba(148, 163, 184, 0.25); border-radius: 999px; overflow: hidden; margin-top: 4px; }
+    .mini-bar-fill { height: 100%; width: 50%; border-radius: 999px; background: var(--accent-flight); transition: width 0.08s linear; }
+    .mini-bar-fill.fuel { background: linear-gradient(90deg, #ef4444, #22c55e); }
+    .mini-bar-fill.car { background: linear-gradient(90deg, #f59e0b, #f97316); }
+
+    .hint-line {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(11, 18, 34, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.67rem;
+      color: #cbd5e1;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 5;
+    }
+
+    @media (max-width: 780px) {
+      .brand span, .pro-badge { display: none; }
+      .hint-line { display: none; }
+      .eicas-strip { bottom: 104px; left: 8px; }
+      .sat-map-box { width: 146px; height: 112px; top: 88px; }
+      .sat-map-box.expanded { width: 92vw; height: 46vh; }
+      .tab-btn { padding: 6px 9px; font-size: 0.77rem; }
+      .hud-card { padding: 4px 7px; min-width: 54px; }
+      .hud-val { font-size: 0.86rem; }
+      .ctrl-btn.tall { height: 46px; min-width: 48px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <span>デュアル・シミュレーター</span>
+        <span class="pro-badge">PRO</span>
+      </div>
+
+      <nav class="tabs" role="tablist" aria-label="シミュレーター切り替え">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="flight">
+          ✈️ 旅客機
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="car">
+          🚗 車
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" id="btnSound" class="icon-btn" title="サウンド・警報切り替え">🔊 音ON</button>
+        <button type="button" id="btnReset" class="icon-btn" title="現在のシミュレーターをリセット">↻ リセット</button>
+      </div>
+    </header>
+
+    <main class="viewport-wrap">
+      <!-- ==================== FLIGHT SIMULATOR PANEL (PASSENGER AIRLINER) ==================== -->
+      <section id="panel-flight" class="sim-panel active" data-mode="flight" aria-label="旅客機フライトシミュレーター">
+        <canvas id="flightCanvas"></canvas>
+
+        <div class="hud-top">
+          <div class="hud-group">
+            <div class="hud-card">
+              <div class="hud-label">対気速度</div>
+              <div class="hud-val flight"><span id="fSpeed">280</span><span class="hud-unit">km/h</span></div>
+            </div>
+            <div class="hud-card">
+              <div class="hud-label">高度</div>
+              <div class="hud-val flight"><span id="fAlt">460</span><span class="hud-unit">m</span></div>
+            </div>
+            <div class="hud-card">
+              <div class="hud-label">昇降率</div>
+              <div class="hud-val"><span id="fVsi">0</span><span class="hud-unit">m/s</span></div>
+            </div>
+            <div class="hud-card">
+              <div class="hud-label">G荷重</div>
+              <div class="hud-val"><span id="fGload">1.0</span><span class="hud-unit">G</span></div>
+            </div>
+            <div class="hud-card">
+              <div class="hud-label">リング</div>
+              <div class="hud-val good"><span id="fScore">0</span><span class="hud-unit">個</span></div>
+            </div>
+          </div>
+
+          <div class="hud-group">
+            <div class="hud-card">
+              <div class="hud-label">推力 <span id="fThrottleTxt">65%</span></div>
+              <div class="mini-bar"><div id="fThrottleBar" class="mini-bar-fill" style="width: 65%;"></div></div>
+            </div>
+            <div class="hud-card">
+              <div class="hud-label">燃料 <span id="fFuelTxt">100%</span></div>
+              <div class="mini-bar"><div id="fFuelBar" class="mini-bar-fill fuel" style="width: 100%;"></div></div>
+            </div>
+            <div class="hud-pills">
+              <button type="button" id="btnFlightCam" class="pill-btn active flight-accent" title="視点切り替え (V)">機外</button>
+              <button type="button" id="btnFlightGear" class="pill-btn" title="ランディングギア開閉 (G)">GEAR</button>
+              <button type="button" id="btnFlightInvert" class="pill-btn" title="上下操作反転">反転</button>
+              <button type="button" id="btnAlarmTest" class="pill-btn warn-btn" title="GPWS警報テスト">🔔 警報</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real-World Satellite Map (Flight) -->
+        <aside id="fMapBox" class="sat-map-box" aria-label="リアルタイム衛星マップ">
+          <div class="sat-map-header">
+            <span id="fMapTitle" class="sat-map-title">🛰 羽田空港 周辺</span>
+            <div class="sat-map-actions">
+              <button type="button" id="fMapArea" class="sat-mini-btn" title="エリア切替">大垣へ</button>
+              <button type="button" id="fMapSize" class="sat-mini-btn" title="サイズ切替">拡大</button>
+            </div>
+          </div>
+          <div id="fLeafletMap" class="sat-map-container"></div>
+        </aside>
+
+        <div id="fAlarmStack" class="alarm-stack" aria-live="polite"></div>
+
+        <div class="eicas-strip" aria-label="警告灯">
+          <span id="eicasMaster" class="eicas-lamp">MASTER</span>
+          <span id="eicasTerrain" class="eicas-lamp">PULL UP</span>
+          <span id="eicasSink" class="eicas-lamp">SINK RATE</span>
+          <span id="eicasStall" class="eicas-lamp">STALL</span>
+          <span id="eicasSpeed" class="eicas-lamp">OVERSPEED</span>
+          <span id="eicasBank" class="eicas-lamp">BANK</span>
+          <span id="eicasFuel" class="eicas-lamp">LOW FUEL</span>
+          <span id="eicasGear" class="eicas-lamp">GEAR UP</span>
+        </div>
+
+        <div class="controls-bar">
+          <div class="dpad" aria-label="操縦パッド">
+            <button type="button" class="ctrl-btn up" data-sim="flight" data-key="up">▲<span class="sub">上昇</span></button>
+            <button type="button" class="ctrl-btn left" data-sim="flight" data-key="left">◀<span class="sub">左</span></button>
+            <button type="button" class="ctrl-btn down" data-sim="flight" data-key="down">▼<span class="sub">下降</span></button>
+            <button type="button" class="ctrl-btn right" data-sim="flight" data-key="right">▶<span class="sub">右</span></button>
+          </div>
+
+          <div class="pad-cluster">
+            <button type="button" class="ctrl-btn tall" data-sim="flight" data-key="brake">減速<span class="sub">Space</span></button>
+            <button type="button" class="ctrl-btn tall accent-flight" data-sim="flight" data-key="boost">TO/GA<span class="sub">Shift</span></button>
+          </div>
+        </div>
+
+        <div class="hint-line">WASD/矢印: 旅客機操縦 ・ Shift: TO/GA最大推力 ・ Space: エアブレーキ ・ V: 視点 ・ G: ギア</div>
+
+        <div id="flightOverlay" class="overlay">
+          <div class="overlay-card">
+            <div class="overlay-icon">✈️</div>
+            <h2 class="overlay-title">旅客機フライトシミュレーター</h2>
+            <p class="overlay-desc">双発ワイドボディ旅客機で羽田空港や大垣の上空を飛行！リアルな衛星マップ、グラスコックピットPFD、GPWS警報システムを搭載しています。</p>
+            <div class="key-grid">
+              <div class="key-item"><kbd>W</kbd>/<kbd>↑</kbd> 上昇 / ピッチアップ</div>
+              <div class="key-item"><kbd>S</kbd>/<kbd>↓</kbd> 下降 / ピッチダウン</div>
+              <div class="key-item"><kbd>A</kbd>/<kbd>←</kbd> 左旋回 / バンク</div>
+              <div class="key-item"><kbd>D</kbd>/<kbd>→</kbd> 右旋回 / バンク</div>
+              <div class="key-item"><kbd>Shift</kbd> TO/GA 最大推力</div>
+              <div class="key-item"><kbd>Space</kbd> スピードブレーキ</div>
+              <div class="key-item"><kbd>V</kbd> コックピット / 機外</div>
+              <div class="key-item"><kbd>G</kbd> ランディングギア</div>
+            </div>
+            <button type="button" id="btnFlightStart" class="start-btn flight">フライト開始</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== CAR SIMULATOR PANEL ==================== -->
+      <section id="panel-car" class="sim-panel" data-mode="car" aria-label="車シミュレーター">
+        <canvas id="carCanvas"></canvas>
+
+        <div class="hud-top">
+          <div class="hud-group">
+            <div class="hud-card">
+              <div class="hud-label">速度</div>
+              <div class="hud-val car"><span id="cSpeed">0</span><span class="hud-unit">km/h</span></div>
+            </div>
+            <div class="hud-card">
+              <div class="hud-label">ギア (<span id="cTransLbl">AT</span>)</div>
+              <div class="hud-val"><span id="cGear">D1</span></div>
+            </div>
+            <div class="hud-card">
+              <div class="hud-label">回転数</div>
+              <div class="hud-val"><span id="cRpm">900</span><span class="hud-unit">rpm</span></div>
+            </div>
+            <div class="hud-card">
+              <div class="hud-label">距離</div>
+              <div class="hud-val"><span id="cDist">0.0</span><span class="hud-unit">km</span></div>
+            </div>
+            <div class="hud-card">
+              <div class="hud-label">追い越し</div>
+              <div class="hud-val good"><span id="cScore">0</span><span class="hud-unit">台</span></div>
+            </div>
+          </div>
+
+          <div class="hud-group">
+            <div class="hud-card">
+              <div class="hud-label">ニトロ <span id="cNitroTxt">100%</span></div>
+              <div class="mini-bar"><div id="cNitroBar" class="mini-bar-fill car" style="width: 100%;"></div></div>
+            </div>
+            <div class="hud-pills" role="group" aria-label="ミッション切り替え">
+              <button type="button" id="btnTransAT" class="pill-btn active car-accent" title="オートマチック (T)">AT</button>
+              <button type="button" id="btnTransMT" class="pill-btn" title="マニュアル (T)">MT</button>
+            </div>
+            <div class="hud-pills" role="group" aria-label="視点">
+              <button type="button" id="btnCarCam" class="pill-btn active car-accent" title="視点切り替え (V)">機外</button>
+            </div>
+            <div class="hud-pills" role="group" aria-label="時間帯">
+              <button type="button" class="pill-btn active" data-theme="day">昼</button>
+              <button type="button" class="pill-btn" data-theme="sunset">夕方</button>
+              <button type="button" class="pill-btn" data-theme="night">夜</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real-World Satellite Map (Car) -->
+        <aside id="cMapBox" class="sat-map-box" aria-label="リアルタイム衛星マップ">
+          <div class="sat-map-header">
+            <span id="cMapTitle" class="sat-map-title">🛰 大垣市 周辺</span>
+            <div class="sat-map-actions">
+              <button type="button" id="cMapArea" class="sat-mini-btn" title="エリア切替">羽田へ</button>
+              <button type="button" id="cMapSize" class="sat-mini-btn" title="サイズ切替">拡大</button>
+            </div>
+          </div>
+          <div id="cLeafletMap" class="sat-map-container"></div>
+        </aside>
+
+        <div id="cAlert" class="hud-alert">衝突！</div>
+
+        <div class="controls-bar">
+          <div class="pad-cluster">
+            <button type="button" class="ctrl-btn tall" data-sim="car" data-key="left">◀<span class="sub">左</span></button>
+            <button type="button" class="ctrl-btn tall" data-sim="car" data-key="right">▶<span class="sub">右</span></button>
+            <div id="mtPaddles" class="mt-paddles" aria-label="シフトパドル">
+              <button type="button" id="btnShiftDown" class="ctrl-btn paddle">−<span class="sub">ダウン(Q)</span></button>
+              <button type="button" id="btnShiftUp" class="ctrl-btn paddle">＋<span class="sub">アップ(E)</span></button>
+            </div>
+          </div>
+
+          <div class="pad-cluster">
+            <button type="button" class="ctrl-btn tall" data-sim="car" data-key="brake">ブレーキ<span class="sub">S/↓</span></button>
+            <button type="button" class="ctrl-btn tall" data-sim="car" data-key="gas">アクセル<span class="sub">W/↑</span></button>
+            <button type="button" class="ctrl-btn tall accent-car" data-sim="car" data-key="boost">ニトロ<span class="sub">Shift</span></button>
+          </div>
+        </div>
+
+        <div class="hint-line">W/↑: アクセル ・ S/↓: ブレーキ ・ A/D: ハンドル ・ Q/E: シフト(MT) ・ T: AT/MT切替 ・ V: 視点</div>
+
+        <div id="carOverlay" class="overlay">
+          <div class="overlay-card">
+            <div class="overlay-icon">🚗</div>
+            <h2 class="overlay-title">リアル・ドライビングシミュレーター</h2>
+            <p class="overlay-desc">大垣市や羽田周辺の衛星マップと連動しながらハイウェイを走行！オートマ(AT)とマニュアル(MT)、運転席視点を自由に切り替えられます。</p>
+            <div class="key-grid">
+              <div class="key-item"><kbd>W</kbd>/<kbd>↑</kbd> アクセル</div>
+              <div class="key-item"><kbd>S</kbd>/<kbd>↓</kbd> ブレーキ / バック</div>
+              <div class="key-item"><kbd>A</kbd>/<kbd>←</kbd> 左ハンドル</div>
+              <div class="key-item"><kbd>D</kbd>/<kbd>→</kbd> 右ハンドル</div>
+              <div class="key-item"><kbd>Q</kbd> シフトダウン (MT)</div>
+              <div class="key-item"><kbd>E</kbd> シフトアップ (MT)</div>
+              <div class="key-item"><kbd>T</kbd> AT / MT 切り替え</div>
+              <div class="key-item"><kbd>V</kbd> 機外 / 運転席視点</div>
+            </div>
+            <button type="button" id="btnCarStart" class="start-btn car">ドライブ開始</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      /* =====================================================================
+         SATELLITE MAP HELPER (Leaflet + Keyless Esri World Imagery)
+      ===================================================================== */
+      const AREAS = {
+        haneda: { name: "羽田空港 周辺", lat: 35.5533, lng: 139.7811 },
+        ogaki: { name: "大垣市 周辺", lat: 35.3668, lng: 136.6177 }
+      };
+
+      function createSatMap(containerId, initialAreaKey, zoomLevel, iconColor, isPlane) {
+        if (typeof L === "undefined") {
+          return {
+            update() {},
+            setArea() {},
+            invalidate() {}
+          };
+        }
+        const area = AREAS[initialAreaKey];
+        const map = L.map(containerId, {
+          center: [area.lat, area.lng],
+          zoom: zoomLevel,
+          zoomControl: false,
+          dragging: false,
+          scrollWheelZoom: false,
+          doubleClickZoom: false,
+          boxZoom: false,
+          keyboard: false
+        });
+
+        L.tileLayer(
+          "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+          {
+            maxZoom: 19,
+            attribution: "Esri World Imagery"
+          }
+        ).addTo(map);
+
+        L.tileLayer(
+          "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",
+          {
+            maxZoom: 19,
+            opacity: 0.85
+          }
+        ).addTo(map);
+
+        const svgIcon = isPlane
+          ? `<svg viewBox="0 0 32 32" width="24" height="24" style="transform:rotate(0deg);filter:drop-shadow(0 1px 4px rgba(0,0,0,0.85));"><path fill="${iconColor}" stroke="#fff" stroke-width="1.2" d="M16 2 L19 11 L30 17 L30 20 L19 17 L19 25 L23 28 L23 30 L16 28 L9 30 L9 28 L13 25 L13 17 L2 20 L2 17 L13 11 Z"/></svg>`
+          : `<svg viewBox="0 0 24 24" width="20" height="20" style="transform:rotate(0deg);filter:drop-shadow(0 1px 4px rgba(0,0,0,0.85));"><rect x="6" y="2" width="12" height="20" rx="4" fill="${iconColor}" stroke="#fff" stroke-width="1.5"/><rect x="8" y="6" width="8" height="4" rx="1" fill="#0f172a"/><circle cx="8" cy="3" r="1.3" fill="#fef08a"/><circle cx="16" cy="3" r="1.3" fill="#fef08a"/></svg>`;
+
+        const marker = L.marker([area.lat, area.lng], {
+          icon: L.divIcon({
+            className: "",
+            html: `<div class="sat-marker-rot">${svgIcon}</div>`,
+            iconSize: isPlane ? [24, 24] : [20, 20],
+            iconAnchor: isPlane ? [12, 12] : [10, 10]
+          })
+        }).addTo(map);
+
+        const trail = L.polyline([], {
+          color: iconColor,
+          weight: 2.5,
+          opacity: 0.85
+        }).addTo(map);
+
+        let curArea = initialAreaKey;
+        let lastPan = 0;
+
+        return {
+          update(dxMeters, dzMeters, headingRad) {
+            const base = AREAS[curArea];
+            const lat = base.lat + dzMeters / 111320;
+            const lng = base.lng + dxMeters / (111320 * Math.cos((base.lat * Math.PI) / 180));
+            marker.setLatLng([lat, lng]);
+            const el = marker.getElement();
+            if (el) {
+              const rot = el.querySelector(".sat-marker-rot");
+              if (rot) {
+                rot.style.transform = `rotate(${(headingRad * 180) / Math.PI}deg)`;
+              }
+            }
+            const now = performance.now();
+            if (now - lastPan > 180) {
+              lastPan = now;
+              map.setView([lat, lng], map.getZoom(), { animate: false });
+              const pts = trail.getLatLngs();
+              if (pts.length === 0 || pts[pts.length - 1].distanceTo([lat, lng]) > 18) {
+                pts.push(L.latLng(lat, lng));
+                if (pts.length > 90) pts.shift();
+                trail.setLatLngs(pts);
+              }
+            }
+          },
+          setArea(areaKey) {
+            curArea = areaKey;
+            const base = AREAS[areaKey];
+            trail.setLatLngs([]);
+            marker.setLatLng([base.lat, base.lng]);
+            map.setView([base.lat, base.lng], zoomLevel, { animate: false });
+          },
+          invalidate() {
+            setTimeout(() => map.invalidateSize(), 240);
+            map.invalidateSize();
+          }
+        };
+      }
+
+      /* =====================================================================
+         SHARED REALISTIC AUDIO ENGINE (Web Audio API)
+      ===================================================================== */
+      const Sound = (() => {
+        let ctx = null, master = null, enabled = true, unlocked = false;
+        let engOsc1 = null, engOsc2 = null, engFilter = null, engGain = null;
+        let noiseSource = null, noiseFilter = null, noiseGain = null;
+        let screechFilter = null, screechGain = null;
+        let lastAlarmTime = 0, lastVoiceTime = 0;
+
+        function ensure() {
+          if (unlocked) return true;
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return false;
+            ctx = new AudioCtx();
+            master = ctx.createGain();
+            master.gain.value = enabled ? 0.3 : 0;
+            master.connect(ctx.destination);
+
+            engOsc1 = ctx.createOscillator();
+            engOsc2 = ctx.createOscillator();
+            engOsc1.type = "sine";
+            engOsc2.type = "triangle";
+            engOsc1.frequency.value = 90;
+            engOsc2.frequency.value = 180;
+
+            engFilter = ctx.createBiquadFilter();
+            engFilter.type = "lowpass";
+            engFilter.frequency.value = 300;
+            engFilter.Q.value = 1.6;
+
+            engGain = ctx.createGain();
+            engGain.gain.value = 0;
+
+            engOsc1.connect(engFilter);
+            engOsc2.connect(engFilter);
+            engFilter.connect(engGain);
+            engGain.connect(master);
+            engOsc1.start();
+            engOsc2.start();
+
+            const bufLen = ctx.sampleRate * 2;
+            const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
+
+            noiseSource = ctx.createBufferSource();
+            noiseSource.buffer = buf;
+            noiseSource.loop = true;
+
+            noiseFilter = ctx.createBiquadFilter();
+            noiseFilter.type = "bandpass";
+            noiseFilter.frequency.value = 360;
+            noiseFilter.Q.value = 0.65;
+
+            noiseGain = ctx.createGain();
+            noiseGain.gain.value = 0;
+
+            noiseSource.connect(noiseFilter);
+            noiseFilter.connect(noiseGain);
+            noiseGain.connect(master);
+
+            screechFilter = ctx.createBiquadFilter();
+            screechFilter.type = "bandpass";
+            screechFilter.frequency.value = 1650;
+            screechFilter.Q.value = 6.5;
+
+            screechGain = ctx.createGain();
+            screechGain.gain.value = 0;
+
+            noiseSource.connect(screechFilter);
+            screechFilter.connect(screechGain);
+            screechGain.connect(master);
+
+            noiseSource.start();
+            unlocked = true;
+            return true;
+          } catch (e) {
+            return false;
+          }
+        }
+
+        function resume() {
+          if (ensure() && ctx.state === "suspended") ctx.resume().catch(() => {});
+        }
+
+        function setEnabled(val) {
+          enabled = val;
+          if (master && ctx) master.gain.setTargetAtTime(enabled ? 0.3 : 0, ctx.currentTime, 0.05);
+        }
+
+        function updateAirlinerEngine(active, throttle, toga, speedRatio) {
+          if (!unlocked || !ctx) return;
+          const now = ctx.currentTime;
+          if (!active || !enabled) {
+            engGain.gain.setTargetAtTime(0, now, 0.08);
+            noiseGain.gain.setTargetAtTime(0, now, 0.08);
+            screechGain.gain.setTargetAtTime(0, now, 0.05);
+            return;
+          }
+          // Smooth high-bypass turbofan hum (deeper, calmer than fighter jet)
+          engOsc1.type = "sine";
+          engOsc2.type = "triangle";
+          engOsc1.frequency.setTargetAtTime(75 + throttle * 110 + (toga ? 42 : 0), now, 0.12);
+          engOsc2.frequency.setTargetAtTime(150 + throttle * 200 + (toga ? 75 : 0), now, 0.12);
+          engFilter.frequency.setTargetAtTime(280 + throttle * 460 + (toga ? 280 : 0), now, 0.12);
+          engGain.gain.setTargetAtTime(0.055 + throttle * 0.06, now, 0.1);
+
+          noiseFilter.frequency.setTargetAtTime(220 + speedRatio * 680 + (toga ? 420 : 0), now, 0.1);
+          noiseGain.gain.setTargetAtTime(0.045 + speedRatio * 0.13 + (toga ? 0.08 : 0), now, 0.1);
+          screechGain.gain.setTargetAtTime(0, now, 0.05);
+        }
+
+        function updateCarEngine(active, rpmNorm, boosting, revCut, screechLevel) {
+          if (!unlocked || !ctx) return;
+          const now = ctx.currentTime;
+          if (!active || !enabled) {
+            engGain.gain.setTargetAtTime(0, now, 0.08);
+            noiseGain.gain.setTargetAtTime(0, now, 0.08);
+            screechGain.gain.setTargetAtTime(0, now, 0.05);
+            return;
+          }
+          engOsc1.type = "sawtooth";
+          engOsc2.type = "triangle";
+          const baseFreq = 42 + rpmNorm * 145 + (boosting ? 28 : 0);
+          engOsc1.frequency.setTargetAtTime(baseFreq, now, 0.03);
+          engOsc2.frequency.setTargetAtTime(baseFreq * 1.99, now, 0.03);
+          engFilter.frequency.setTargetAtTime(180 + rpmNorm * 1350 + (boosting ? 450 : 0), now, 0.04);
+
+          const cutMod = revCut ? ((Math.floor(now * 24) % 2 === 0) ? 0.15 : 1.0) : 1.0;
+          engGain.gain.setTargetAtTime((0.08 + rpmNorm * 0.11) * cutMod, now, 0.025);
+
+          noiseFilter.frequency.setTargetAtTime(260 + rpmNorm * 800, now, 0.06);
+          noiseGain.gain.setTargetAtTime(0.02 + rpmNorm * 0.08 + (boosting ? 0.12 : 0), now, 0.06);
+          screechGain.gain.setTargetAtTime(Math.min(0.16, screechLevel * 0.14), now, 0.04);
+        }
+
+        function playTone(f1, f2, dur, type = "sine", vol = 0.22) {
+          if (!enabled || !ensure()) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(f1, now);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, f2), now + dur);
+          g.gain.setValueAtTime(vol, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          osc.connect(g);
+          g.connect(master);
+          osc.start(now);
+          osc.stop(now + dur);
+        }
+
+        function speakCallout(text) {
+          if (!enabled || typeof window.speechSynthesis === "undefined") return;
+          const now = performance.now();
+          if (now - lastVoiceTime < 2600) return;
+          lastVoiceTime = now;
+          try {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = "en-US";
+            u.rate = 1.1;
+            u.pitch = 0.92;
+            u.volume = 0.85;
+            window.speechSynthesis.speak(u);
+          } catch (e) {}
+        }
+
+        function playAlarm(kind) {
+          if (!enabled || !ensure()) return;
+          const now = performance.now();
+          const interval = kind === "stall" ? 260 : kind === "terrain" ? 420 : kind === "overspeed" ? 190 : 720;
+          if (now - lastAlarmTime < interval) return;
+          lastAlarmTime = now;
+
+          if (kind === "terrain") {
+            playTone(390, 980, 0.16, "sawtooth", 0.25);
+            setTimeout(() => playTone(390, 980, 0.16, "sawtooth", 0.24), 175);
+            speakCallout("Pull up!");
+          } else if (kind === "sink") {
+            playTone(620, 440, 0.18, "square", 0.16);
+            speakCallout("Sink rate");
+          } else if (kind === "stall") {
+            playTone(270, 290, 0.14, "sawtooth", 0.22);
+            setTimeout(() => playTone(1100, 1020, 0.08, "square", 0.14), 60);
+            speakCallout("Stall");
+          } else if (kind === "overspeed") {
+            playTone(1850, 900, 0.045, "square", 0.14);
+          } else if (kind === "bank") {
+            playTone(880, 780, 0.12, "triangle", 0.14);
+            speakCallout("Bank angle");
+          } else if (kind === "fuel") {
+            playTone(520, 520, 0.16, "sine", 0.15);
+            setTimeout(() => playTone(440, 440, 0.2, "sine", 0.15), 180);
+          }
+        }
+
+        function chime() {
+          playTone(587.33, 880, 0.15, "triangle", 0.24);
+          setTimeout(() => playTone(880, 1318.5, 0.22, "sine", 0.22), 70);
+        }
+        function bump() { playTone(145, 32, 0.26, "sawtooth", 0.36); }
+        function gearShift(up) {
+          if (up) {
+            playTone(190, 75, 0.09, "sawtooth", 0.16);
+            setTimeout(() => playTone(980, 620, 0.08, "sine", 0.07), 55);
+          } else {
+            playTone(140, 260, 0.1, "sawtooth", 0.14);
+          }
+        }
+        function passCar() { playTone(460, 660, 0.09, "sine", 0.12); }
+
+        return {
+          resume, setEnabled, isEnabled: () => enabled,
+          updateAirlinerEngine, updateCarEngine,
+          playAlarm, chime, bump, gearShift, passCar
+        };
+      })();
+
+      /* =====================================================================
+         GLOBAL INPUT STATE
+      ===================================================================== */
+      let activeTab = "flight";
+      const keys = { up: false, down: false, left: false, right: false, boost: false, brake: false, gas: false };
+      const touchKeys = {
+        flight: { up: false, down: false, left: false, right: false, boost: false, brake: false },
+        car: { left: false, right: false, gas: false, brake: false, boost: false }
+      };
+
+      function getInput(mode, action) {
+        return Boolean(keys[action] || (touchKeys[mode] && touchKeys[mode][action]));
+      }
+
+      const keyMap = {
+        ArrowUp: ["up", "gas"], KeyW: ["up", "gas"],
+        ArrowDown: ["down", "brake"], KeyS: ["down", "brake"],
+        ArrowLeft: ["left"], KeyA: ["left"],
+        ArrowRight: ["right"], KeyD: ["right"],
+        ShiftLeft: ["boost"], ShiftRight: ["boost"]
+      };
+
+      // iPadOS / Safari text selection, callout & zoom guards
+      document.addEventListener("selectstart", (e) => e.preventDefault());
+      document.addEventListener("dragstart", (e) => e.preventDefault());
+      document.addEventListener("contextmenu", (e) => e.preventDefault());
+      document.addEventListener("gesturestart", (e) => e.preventDefault());
+      document.addEventListener("gesturechange", (e) => e.preventDefault());
+
+      let spaceDown = false;
+      window.addEventListener("keydown", (e) => {
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
+        if (e.code === "Space") {
+          spaceDown = true;
+          if (activeTab === "flight") { keys.brake = true; if (!flightSim.running) flightSim.start(); }
+          else { keys.boost = true; if (!carSim.running) carSim.start(); }
+          return;
+        }
+        if (e.code === "Enter") {
+          if (activeTab === "flight" && !flightSim.running) flightSim.start();
+          if (activeTab === "car" && !carSim.running) carSim.start();
+          return;
+        }
+        if (!e.repeat) {
+          if (e.code === "KeyV") { if (activeTab === "flight") flightSim.toggleCam(); else carSim.toggleCam(); }
+          else if (e.code === "KeyG" && activeTab === "flight") flightSim.toggleGear();
+          else if (e.code === "KeyT" && activeTab === "car") carSim.toggleTransmission();
+          else if (e.code === "KeyE" && activeTab === "car") carSim.shiftUp();
+          else if (e.code === "KeyQ" && activeTab === "car") carSim.shiftDown();
+        }
+        const actions = keyMap[e.code];
+        if (actions) for (const a of actions) keys[a] = true;
+      });
+
+      window.addEventListener("keyup", (e) => {
+        if (e.code === "Space") { spaceDown = false; keys.brake = false; keys.boost = false; return; }
+        const actions = keyMap[e.code];
+        if (actions) for (const a of actions) keys[a] = false;
+      });
+
+      window.addEventListener("blur", () => {
+        for (const k in keys) keys[k] = false;
+        spaceDown = false;
+        for (const m in touchKeys) for (const k in touchKeys[m]) touchKeys[m][k] = false;
+      });
+
+      document.querySelectorAll(".ctrl-btn[data-sim][data-key]").forEach((btn) => {
+        const sim = btn.dataset.sim, k = btn.dataset.key;
+        const down = (e) => { e.preventDefault(); Sound.resume(); touchKeys[sim][k] = true; btn.classList.add("pressed"); };
+        const up = (e) => { e.preventDefault(); touchKeys[sim][k] = false; btn.classList.remove("pressed"); };
+        btn.addEventListener("pointerdown", down);
+        btn.addEventListener("pointerup", up);
+        btn.addEventListener("pointerleave", up);
+        btn.addEventListener("pointercancel", up);
+        btn.addEventListener("contextmenu", (e) => e.preventDefault());
+      });
+
+      /* =====================================================================
+         FLIGHT SIMULATOR (Commercial Passenger Airliner + Real Satellite Map)
+      ===================================================================== */
+      const flightSim = (() => {
+        const canvas = document.getElementById("flightCanvas");
+        const ctx = canvas.getContext("2d");
+        const overlay = document.getElementById("flightOverlay");
+        const elSpeed = document.getElementById("fSpeed");
+        const elAlt = document.getElementById("fAlt");
+        const elVsi = document.getElementById("fVsi");
+        const elGload = document.getElementById("fGload");
+        const elScore = document.getElementById("fScore");
+        const elThrottleTxt = document.getElementById("fThrottleTxt");
+        const elThrottleBar = document.getElementById("fThrottleBar");
+        const elFuelTxt = document.getElementById("fFuelTxt");
+        const elFuelBar = document.getElementById("fFuelBar");
+        const elAlarmStack = document.getElementById("fAlarmStack");
+
+        const btnCam = document.getElementById("btnFlightCam");
+        const btnGear = document.getElementById("btnFlightGear");
+        const btnInvert = document.getElementById("btnFlightInvert");
+        const btnAlarmTest = document.getElementById("btnAlarmTest");
+
+        const mapBox = document.getElementById("fMapBox");
+        const mapTitle = document.getElementById("fMapTitle");
+        const btnMapArea = document.getElementById("fMapArea");
+        const btnMapSize = document.getElementById("fMapSize");
+        let mapAreaKey = "haneda";
+        const satMap = createSatMap("fLeafletMap", mapAreaKey, 12, "#38bdf8", true);
+
+        btnMapArea.addEventListener("click", () => {
+          mapAreaKey = mapAreaKey === "haneda" ? "ogaki" : "haneda";
+          mapTitle.textContent = "🛰 " + AREAS[mapAreaKey].name;
+          btnMapArea.textContent = mapAreaKey === "haneda" ? "大垣へ" : "羽田へ";
+          satMap.setArea(mapAreaKey);
+        });
+        btnMapSize.addEventListener("click", () => {
+          const exp = mapBox.classList.toggle("expanded");
+          btnMapSize.textContent = exp ? "縮小" : "拡大";
+          satMap.invalidate();
+        });
+
+        const lamps = {
+          master: document.getElementById("eicasMaster"),
+          terrain: document.getElementById("eicasTerrain"),
+          sink: document.getElementById("eicasSink"),
+          stall: document.getElementById("eicasStall"),
+          speed: document.getElementById("eicasSpeed"),
+          bank: document.getElementById("eicasBank"),
+          fuel: document.getElementById("eicasFuel"),
+          gear: document.getElementById("eicasGear")
+        };
+
+        let w = 800, h = 500, dpr = 1;
+        let running = false, cockpitView = false, invertPitch = false, gearDown = false;
+        let alarmTestTimer = 0;
+
+        const state = {
+          x: 0, y: 460, z: -200,
+          yaw: 0, pitch: 0, roll: 0,
+          speed: 280, vsi: 0, gLoad: 1.0,
+          throttle: 0.65, fuel: 100, score: 0,
+          boostFlash: 0, time: 0, shake: 0, prevY: 460
+        };
+
+        const clouds = [], islands = [], rings = [];
+
+        function initWorld() {
+          clouds.length = 0; islands.length = 0; rings.length = 0;
+          for (let i = 0; i < 46; i++) {
+            clouds.push({
+              x: (Math.random() - 0.5) * 9500,
+              y: 520 + Math.random() * 1000,
+              z: (Math.random() - 0.5) * 9500,
+              scale: 130 + Math.random() * 240
+            });
+          }
+          for (let i = 0; i < 28; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const dist = 1000 + Math.random() * 5000;
+            const hPeak = 110 + Math.random() * 420;
+            islands.push({
+              x: Math.cos(ang) * dist, z: Math.sin(ang) * dist,
+              r: 240 + Math.random() * 520, h: hPeak,
+              snow: hPeak > 330,
+              shade: Math.random() > 0.5 ? "#1b4d3e" : "#245c44"
+            });
+          }
+          let x = 0, y = 440, z = 400, a = 0;
+          for (let i = 1; i <= 9; i++) {
+            a += Math.sin(i * 1.1) * 0.28;
+            x += Math.sin(a) * 950; z += Math.cos(a) * 950;
+            y = Math.max(210, Math.min(980, y + Math.sin(i * 0.85) * 140));
+            rings.push({ x, y, z, radius: 145, active: true, next: i === 1 });
+          }
+        }
+
+        function reset() {
+          state.x = 0; state.y = 460; state.z = -200;
+          state.yaw = 0; state.pitch = 0; state.roll = 0;
+          state.speed = 280; state.vsi = 0; state.gLoad = 1.0;
+          state.throttle = 0.65; state.fuel = 100; state.score = 0;
+          state.boostFlash = 0; state.shake = 0; gearDown = false;
+          alarmTestTimer = 0;
+          btnGear.classList.remove("active", "flight-accent");
+          satMap.setArea(mapAreaKey);
+          initWorld();
+          updateHUD([]);
+        }
+
+        function resize() {
+          const rect = canvas.parentElement.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) return;
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          w = rect.width; h = rect.height;
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          satMap.invalidate();
+        }
+
+        function start() { Sound.resume(); running = true; overlay.classList.add("hidden"); }
+        function toggleCam() { cockpitView = !cockpitView; btnCam.textContent = cockpitView ? "コックピット" : "機外"; }
+        function toggleGear() {
+          gearDown = !gearDown;
+          btnGear.classList.toggle("active", gearDown);
+          btnGear.classList.toggle("flight-accent", gearDown);
+        }
+
+        btnCam.addEventListener("click", toggleCam);
+        btnGear.addEventListener("click", toggleGear);
+        btnInvert.addEventListener("click", () => {
+          invertPitch = !invertPitch;
+          btnInvert.classList.toggle("active", invertPitch);
+          btnInvert.classList.toggle("flight-accent", invertPitch);
+        });
+        btnAlarmTest.addEventListener("click", () => {
+          Sound.resume();
+          alarmTestTimer = 2.6;
+          Sound.playAlarm("terrain");
+        });
+
+        function project(wx, wy, wz) {
+          const dx = wx - state.x, dy = wy - state.y, dz = wz - state.z;
+          const cy = Math.cos(-state.yaw), sy = Math.sin(-state.yaw);
+          const rx = dx * cy - dz * sy, rz1 = dx * sy + dz * cy;
+          const cp = Math.cos(-state.pitch), sp = Math.sin(-state.pitch);
+          const ry1 = dy * cp - rz1 * sp, rz = dy * sp + rz1 * cp;
+          if (rz <= 22) return null;
+          const cr = Math.cos(state.roll * 0.85), sr = Math.sin(state.roll * 0.85);
+          const fov = Math.min(w, h) * 0.94;
+          return {
+            sx: w * 0.5 + ((rx * cr - ry1 * sr) / rz) * fov,
+            sy: h * 0.5 - ((rx * sr + ry1 * cr) / rz) * fov,
+            scale: fov / rz, dist: rz
+          };
+        }
+
+        function step(dt) {
+          state.time += dt;
+          state.prevY = state.y;
+
+          let pitchIn = 0, turnIn = 0, toga = false, braking = false;
+          if (running) {
+            const up = getInput("flight", "up"), down = getInput("flight", "down");
+            pitchIn = (up ? 1 : 0) - (down ? 1 : 0);
+            if (invertPitch) pitchIn = -pitchIn;
+            turnIn = (getInput("flight", "right") ? 1 : 0) - (getInput("flight", "left") ? 1 : 0);
+            toga = getInput("flight", "boost") && !spaceDown && state.fuel > 0;
+            braking = getInput("flight", "brake") || (activeTab === "flight" && spaceDown);
+          }
+
+          // Smooth, heavier commercial airliner attitude response
+          const targetPitch = running ? pitchIn * 0.44 : Math.sin(state.time * 0.42) * 0.03;
+          const targetRoll = running ? -turnIn * 0.62 : Math.sin(state.time * 0.28) * 0.06;
+
+          state.pitch += (targetPitch - state.pitch) * Math.min(1, dt * 2.6);
+          state.roll += (targetRoll - state.roll) * Math.min(1, dt * 2.8);
+          state.yaw += (-Math.sin(state.roll) * 0.82) * dt;
+
+          if (running) {
+            if (toga) state.throttle = Math.min(1.0, state.throttle + dt * 0.65);
+            else if (braking) state.throttle = Math.max(0.16, state.throttle - dt * 0.72);
+            else state.throttle += (0.62 - state.throttle) * dt * 0.28;
+            state.fuel = Math.max(0, state.fuel - (0.3 + state.throttle * 0.75 + (toga ? 1.0 : 0)) * dt * 0.48);
+          }
+
+          const gearDrag = gearDown ? 52 : 0;
+          const fuelFactor = state.fuel <= 0 ? 0.14 : 1.0;
+          const targetSpeed = 130 + (state.throttle * fuelFactor) * 340 + (toga ? 110 : 0) - Math.sin(state.pitch) * 95 - gearDrag;
+          state.speed += (targetSpeed - state.speed) * Math.min(1, dt * 1.45);
+
+          const mps = state.speed * 1.0;
+          state.x += Math.sin(state.yaw) * Math.cos(state.pitch) * mps * dt;
+          state.z += Math.cos(state.yaw) * Math.cos(state.pitch) * mps * dt;
+          state.y += Math.sin(state.pitch) * mps * dt * 1.1;
+
+          if (state.y < 28) { state.y = 28; if (state.pitch < 0) state.pitch *= -0.2; }
+          if (state.y > 1850) { state.y = 1850; if (state.pitch > 0) state.pitch *= -0.2; }
+
+          state.vsi = (state.y - state.prevY) / Math.max(0.001, dt);
+          const bankG = 1 / Math.max(0.45, Math.cos(state.roll));
+          state.gLoad += ((bankG + pitchIn * 0.45) - state.gLoad) * Math.min(1, dt * 4);
+
+          // Update live real-world satellite map
+          if (activeTab === "flight") {
+            satMap.update(state.x * 2.2, state.z * 2.2, state.yaw);
+          }
+
+          for (const c of clouds) {
+            if (Math.hypot(c.x - state.x, c.z - state.z) > 5400) {
+              const ang = state.yaw + (Math.random() - 0.5) * 2.3;
+              const d = 3400 + Math.random() * 1400;
+              c.x = state.x + Math.sin(ang) * d; c.z = state.z + Math.cos(ang) * d;
+            }
+          }
+          for (const isl of islands) {
+            if (Math.hypot(isl.x - state.x, isl.z - state.z) > 6000) {
+              const ang = state.yaw + (Math.random() - 0.5) * 2.5;
+              const d = 3800 + Math.random() * 1800;
+              isl.x = state.x + Math.sin(ang) * d; isl.z = state.z + Math.cos(ang) * d;
+            }
+          }
+
+          if (running) {
+            for (const r of rings) {
+              if (!r.active) continue;
+              if (Math.hypot(r.x - state.x, r.y - state.y, r.z - state.z) < r.radius + 64) {
+                r.active = false;
+                state.score += 1;
+                state.fuel = Math.min(100, state.fuel + 16);
+                state.boostFlash = 1.2;
+                state.speed = Math.min(590, state.speed + 55);
+                Sound.chime();
+                const last = rings[rings.length - 1];
+                const na = Math.atan2(r.x - state.x, r.z - state.z) + (Math.random() - 0.5) * 0.78;
+                rings.push({
+                  x: last.x + Math.sin(na) * 980,
+                  y: Math.max(200, Math.min(980, 300 + Math.random() * 540)),
+                  z: last.z + Math.cos(na) * 980,
+                  radius: 145, active: true, next: false
+                });
+              }
+            }
+            let marked = false;
+            for (const r of rings) {
+              if (r.active && !marked) { r.next = true; marked = true; } else r.next = false;
+            }
+            while (rings.length > 10 && !rings[0].active) rings.shift();
+          }
+
+          if (state.boostFlash > 0) state.boostFlash = Math.max(0, state.boostFlash - dt * 1.4);
+          if (alarmTestTimer > 0) alarmTestTimer = Math.max(0, alarmTestTimer - dt);
+
+          const activeAlarms = [];
+          const stallThreshold = gearDown ? 145 : 178;
+          const isTerrain = alarmTestTimer > 0 || (running && state.y < 145 && (!gearDown || state.vsi < -18));
+          const isSink = running && state.y < 420 && state.vsi < -26;
+          const isStall = alarmTestTimer > 1.2 || (running && state.speed < stallThreshold);
+          const isOverspeed = running && state.speed > 530;
+          const isBank = running && Math.abs(state.roll) > 0.54;
+          const isLowFuel = running && state.fuel < 18;
+          const isGearWarn = running && state.y < 160 && !gearDown;
+
+          if (isTerrain) activeAlarms.push({ kind: "terrain", cls: "crit", text: "▲ PULL UP / 対地接近" });
+          if (isStall) activeAlarms.push({ kind: "stall", cls: "crit", text: "⚠ STALL / 失速警報" });
+          if (isOverspeed) activeAlarms.push({ kind: "overspeed", cls: "crit", text: "⚠ OVERSPEED / 速度超過" });
+          if (isSink && !isTerrain) activeAlarms.push({ kind: "sink", cls: "caution", text: "▼ SINK RATE / 降下率過大" });
+          if (isBank) activeAlarms.push({ kind: "bank", cls: "caution", text: "∠ BANK ANGLE / バンク過大" });
+          if (isLowFuel) activeAlarms.push({ kind: "fuel", cls: "caution", text: "⛽ LOW FUEL / 燃料低下" });
+          if (state.boostFlash > 0.2 && activeAlarms.length === 0) {
+            activeAlarms.push({ kind: "info", cls: "info", text: "✓ リング通過！燃料 +16%" });
+          }
+
+          state.shake = (isStall || isOverspeed) ? 3.8 : 0;
+
+          if (activeTab === "flight" && (running || alarmTestTimer > 0)) {
+            const p = activeAlarms.find((a) => a.cls === "crit") || activeAlarms.find((a) => a.cls === "caution");
+            if (p) Sound.playAlarm(p.kind);
+          }
+
+          const anyCrit = isTerrain || isStall || isOverspeed;
+          const anyWarn = isSink || isBank || isLowFuel || isGearWarn;
+          lamps.master.className = "eicas-lamp" + (anyCrit ? " on-red" : anyWarn ? " on-amber" : "");
+          lamps.terrain.className = "eicas-lamp" + (isTerrain ? " on-red" : "");
+          lamps.sink.className = "eicas-lamp" + (isSink ? " on-amber" : "");
+          lamps.stall.className = "eicas-lamp" + (isStall ? " on-red" : "");
+          lamps.speed.className = "eicas-lamp" + (isOverspeed ? " on-red" : "");
+          lamps.bank.className = "eicas-lamp" + (isBank ? " on-amber" : "");
+          lamps.fuel.className = "eicas-lamp" + (isLowFuel ? " on-amber" : "");
+          lamps.gear.className = "eicas-lamp" + (gearDown ? " on-green" : isGearWarn ? " on-amber" : "");
+          lamps.gear.textContent = gearDown ? "GEAR DN" : "GEAR UP";
+
+          Sound.updateAirlinerEngine(running && activeTab === "flight", state.throttle, toga, state.speed / 580);
+          updateHUD(activeAlarms);
+        }
+
+        function updateHUD(activeAlarms) {
+          elSpeed.textContent = Math.round(state.speed);
+          elAlt.textContent = Math.round(state.y);
+          const vsiRound = Math.round(state.vsi);
+          elVsi.textContent = (vsiRound > 0 ? "+" : "") + vsiRound;
+          elGload.textContent = state.gLoad.toFixed(1);
+          elScore.textContent = state.score;
+          const tp = Math.round(state.throttle * 100);
+          elThrottleTxt.textContent = tp + "%";
+          elThrottleBar.style.width = tp + "%";
+          const fp = Math.round(state.fuel);
+          elFuelTxt.textContent = fp + "%";
+          elFuelBar.style.width = fp + "%";
+
+          const html = activeAlarms.slice(0, 3).map((a) => `<div class="alarm-pill ${a.cls}">${a.text}</div>`).join("");
+          if (elAlarmStack.innerHTML !== html) elAlarmStack.innerHTML = html;
+        }
+
+        function drawSkyAndOcean() {
+          ctx.save();
+          const sx = state.shake ? (Math.random() - 0.5) * state.shake : 0;
+          const sy = state.shake ? (Math.random() - 0.5) * state.shake : 0;
+          ctx.translate(w * 0.5 + sx, h * 0.5 + sy);
+          ctx.rotate(state.roll * 0.85);
+
+          const pitchShift = state.pitch * Math.min(w, h) * 0.88;
+          const diag = Math.hypot(w, h) * 1.5;
+
+          const sky = ctx.createLinearGradient(0, -diag * 0.52 + pitchShift, 0, pitchShift);
+          sky.addColorStop(0, "#05193d");
+          sky.addColorStop(0.35, "#0d3f8a");
+          sky.addColorStop(0.75, "#3b82d6");
+          sky.addColorStop(1, "#bae6fd");
+          ctx.fillStyle = sky;
+          ctx.fillRect(-diag, -diag + pitchShift, diag * 2, diag);
+
+          const sunAngle = (state.yaw + 0.45) % (Math.PI * 2);
+          const sunX = Math.sin(sunAngle) * w * 0.68;
+          const sunY = pitchShift - h * 0.25;
+          if (Math.cos(sunAngle) > -0.25) {
+            const halo = ctx.createRadialGradient(sunX, sunY, 6, sunX, sunY, 180);
+            halo.addColorStop(0, "rgba(255,255,240,1)");
+            halo.addColorStop(0.14, "rgba(255,240,190,0.8)");
+            halo.addColorStop(0.4, "rgba(255,220,150,0.22)");
+            halo.addColorStop(1, "rgba(255,220,150,0)");
+            ctx.fillStyle = halo;
+            ctx.beginPath(); ctx.arc(sunX, sunY, 180, 0, Math.PI * 2); ctx.fill();
+          }
+
+          const sea = ctx.createLinearGradient(0, pitchShift, 0, diag * 0.6 + pitchShift);
+          sea.addColorStop(0, "#2b7cb3");
+          sea.addColorStop(0.18, "#0f568a");
+          sea.addColorStop(0.6, "#063259");
+          sea.addColorStop(1, "#031b33");
+          ctx.fillStyle = sea;
+          ctx.fillRect(-diag, pitchShift, diag * 2, diag);
+
+          if (Math.cos(sunAngle) > -0.1) {
+            const glint = ctx.createLinearGradient(sunX, pitchShift, sunX, pitchShift + h * 0.55);
+            glint.addColorStop(0, "rgba(254,243,199,0.5)");
+            glint.addColorStop(1, "rgba(254,243,199,0)");
+            ctx.fillStyle = glint;
+            ctx.beginPath();
+            ctx.moveTo(sunX - 16, pitchShift); ctx.lineTo(sunX + 16, pitchShift);
+            ctx.lineTo(sunX + 180, pitchShift + h * 0.55); ctx.lineTo(sunX - 180, pitchShift + h * 0.55);
+            ctx.closePath(); ctx.fill();
+          }
+
+          ctx.strokeStyle = "rgba(186, 230, 253, 0.14)";
+          ctx.lineWidth = 1.4;
+          const scroll = (state.z * 0.15) % 55;
+          for (let i = 1; i <= 16; i++) {
+            const t = i / 16;
+            const y = pitchShift + Math.pow(t, 2.25) * (h * 0.68) + scroll * t * 0.45;
+            ctx.beginPath(); ctx.moveTo(-diag, y); ctx.lineTo(diag, y); ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        function drawRunway() {
+          const pNL = project(-90, 2, 120), pNR = project(90, 2, 120);
+          const pFL = project(-90, 2, 2300), pFR = project(90, 2, 2300);
+          if (!pNL || !pNR || !pFL || !pFR) return;
+          ctx.save();
+          ctx.fillStyle = "#334155";
+          ctx.beginPath();
+          ctx.moveTo(pNL.sx, pNL.sy); ctx.lineTo(pNR.sx, pNR.sy);
+          ctx.lineTo(pFR.sx, pFR.sy); ctx.lineTo(pFL.sx, pFL.sy);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#f8fafc";
+          for (let z = 250; z < 2200; z += 180) {
+            const c = project(0, 3, z);
+            if (!c) continue;
+            const cw = Math.max(2, 6 * c.scale);
+            ctx.fillRect(c.sx - cw * 0.5, c.sy - 1, cw, Math.max(2, 14 * c.scale * 0.2));
+          }
+          ctx.restore();
+        }
+
+        function drawWorldObjects() {
+          const list = [];
+          for (const isl of islands) { const p = project(isl.x, 0, isl.z); if (p && p.dist < 5900) list.push({ type: "island", p, obj: isl }); }
+          for (const c of clouds) { const p = project(c.x, c.y, c.z); if (p && p.dist < 5300) list.push({ type: "cloud", p, obj: c }); }
+          for (const r of rings) { if (!r.active) continue; const p = project(r.x, r.y, r.z); if (p && p.dist < 5300) list.push({ type: "ring", p, obj: r }); }
+          list.sort((a, b) => b.p.dist - a.p.dist);
+
+          for (const item of list) {
+            const { p, obj } = item;
+            ctx.save();
+            ctx.translate(p.sx, p.sy);
+            ctx.rotate(state.roll * 0.85);
+            ctx.globalAlpha = Math.max(0.12, Math.min(1, 1 - p.dist / 5700));
+            if (item.type === "island") {
+              const rad = obj.r * p.scale, ph = obj.h * p.scale;
+              ctx.fillStyle = "rgba(224,242,254,0.45)";
+              ctx.beginPath(); ctx.ellipse(0, 0, rad * 1.15, Math.max(2, rad * 0.16), 0, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = obj.shade;
+              ctx.beginPath(); ctx.moveTo(-rad, 0); ctx.quadraticCurveTo(-rad * 0.3, -ph * 1.12, 0, -ph); ctx.quadraticCurveTo(rad * 0.35, -ph * 1.04, rad, 0); ctx.closePath(); ctx.fill();
+              if (obj.snow) {
+                ctx.fillStyle = "rgba(241,245,249,0.88)";
+                ctx.beginPath(); ctx.moveTo(0, -ph); ctx.lineTo(-rad * 0.24, -ph * 0.65); ctx.lineTo(rad * 0.26, -ph * 0.62); ctx.closePath(); ctx.fill();
+              }
+            } else if (item.type === "cloud") {
+              const s = obj.scale * p.scale;
+              ctx.fillStyle = "rgba(148,163,184,0.48)";
+              ctx.beginPath(); ctx.ellipse(0, s * 0.1, s * 1.4, s * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = "rgba(248,250,252,0.9)";
+              ctx.beginPath();
+              ctx.ellipse(0, 0, s * 1.28, s * 0.4, 0, 0, Math.PI * 2);
+              ctx.ellipse(-s * 0.52, -s * 0.22, s * 0.65, s * 0.38, 0, 0, Math.PI * 2);
+              ctx.ellipse(s * 0.48, -s * 0.16, s * 0.72, s * 0.34, 0, 0, Math.PI * 2);
+              ctx.fill();
+            } else if (item.type === "ring") {
+              const rad = obj.radius * p.scale;
+              ctx.strokeStyle = obj.next ? "#38bdf8" : "#facc15";
+              ctx.lineWidth = Math.max(3, rad * 0.11);
+              ctx.shadowColor = obj.next ? "#38bdf8" : "#facc15";
+              ctx.shadowBlur = obj.next ? 18 : 8;
+              ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.stroke();
+            }
+            ctx.restore();
+          }
+        }
+
+        function drawPFDHUD() {
+          const cx = w * 0.5, cy = h * 0.5;
+          ctx.save();
+          ctx.strokeStyle = "rgba(34, 245, 141, 0.85)";
+          ctx.fillStyle = "rgba(34, 245, 141, 0.85)";
+          ctx.lineWidth = 1.5;
+
+          ctx.save();
+          ctx.beginPath(); ctx.rect(cx - 140, cy - 110, 280, 220); ctx.clip();
+          ctx.translate(cx, cy); ctx.rotate(state.roll * 0.85);
+          const pitchPx = Math.min(w, h) * 0.88;
+          ctx.font = "bold 10px ui-monospace, monospace"; ctx.textAlign = "right";
+          for (let deg = -30; deg <= 30; deg += 10) {
+            if (deg === 0) continue;
+            const y = (state.pitch - (deg * Math.PI) / 180) * pitchPx;
+            if (Math.abs(y) > 120) continue;
+            ctx.setLineDash(deg < 0 ? [5, 4] : []);
+            ctx.beginPath();
+            ctx.moveTo(-62, y); ctx.lineTo(-18, y);
+            ctx.moveTo(18, y); ctx.lineTo(62, y);
+            ctx.stroke();
+            ctx.fillText(Math.abs(deg), -66, y + 3);
+          }
+          ctx.setLineDash([]);
+          ctx.restore();
+
+          // Flight Path Vector
+          ctx.beginPath();
+          ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+          ctx.moveTo(cx - 20, cy); ctx.lineTo(cx - 6, cy);
+          ctx.moveTo(cx + 6, cy); ctx.lineTo(cx + 20, cy);
+          ctx.stroke();
+
+          // Heading tape
+          const hdgDeg = (((state.yaw * 180) / Math.PI) % 360 + 360) % 360;
+          ctx.save();
+          ctx.beginPath(); ctx.rect(cx - 110, 62, 220, 22); ctx.clip();
+          ctx.font = "bold 10px ui-monospace, monospace"; ctx.textAlign = "center";
+          const dirs = { 0: "N", 45: "NE", 90: "E", 135: "SE", 180: "S", 225: "SW", 270: "W", 315: "NW" };
+          for (let d = -60; d <= 60; d += 15) {
+            const mark = Math.round(hdgDeg / 15) * 15 + d;
+            const norm = ((mark % 360) + 360) % 360;
+            const x = cx + (mark - hdgDeg) * 3.0;
+            ctx.beginPath(); ctx.moveTo(x, 76); ctx.lineTo(x, 82); ctx.stroke();
+            ctx.fillText(dirs[norm] || String(norm).padStart(3, "0"), x, 73);
+          }
+          ctx.restore();
+
+          if (cockpitView) {
+            // Widebody airliner cockpit windshield frame
+            ctx.fillStyle = "#0b1120";
+            ctx.beginPath();
+            ctx.moveTo(0, h * 0.84);
+            ctx.quadraticCurveTo(w * 0.5, h * 0.72, w, h * 0.84);
+            ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = "rgba(15, 23, 42, 0.94)";
+            ctx.lineWidth = 18;
+            ctx.beginPath();
+            ctx.moveTo(w * 0.5, 0); ctx.lineTo(w * 0.5, h * 0.76); // center mullion
+            ctx.moveTo(w * 0.14, 0); ctx.lineTo(w * 0.04, h * 0.85);
+            ctx.moveTo(w * 0.86, 0); ctx.lineTo(w * 0.96, h * 0.85);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        function drawPassengerAirliner() {
+          if (cockpitView) return;
+          const cx = w * 0.5 + (state.shake ? (Math.random() - 0.5) * state.shake : 0);
+          const cy = h * 0.67 + state.pitch * 36;
+          const bank = -state.roll * 0.52;
+          const scale = Math.max(0.76, Math.min(1.24, Math.min(w, h) / 530));
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(bank);
+          ctx.scale(scale, scale);
+
+          // Main high-aspect swept wings (underside shadow)
+          ctx.fillStyle = "#cbd5e1";
+          ctx.beginPath();
+          ctx.moveTo(-18, -4);
+          ctx.lineTo(-158, 12);
+          ctx.lineTo(-154, 18);
+          ctx.lineTo(-16, 12);
+          ctx.lineTo(16, 12);
+          ctx.lineTo(154, 18);
+          ctx.lineTo(158, 12);
+          ctx.lineTo(18, -4);
+          ctx.closePath();
+          ctx.fill();
+
+          // Top bright wing surface
+          ctx.fillStyle = "#f8fafc";
+          ctx.beginPath();
+          ctx.moveTo(-18, -6);
+          ctx.lineTo(-156, 10);
+          ctx.lineTo(-150, 14);
+          ctx.lineTo(-16, 8);
+          ctx.lineTo(16, 8);
+          ctx.lineTo(150, 14);
+          ctx.lineTo(156, 10);
+          ctx.lineTo(18, -6);
+          ctx.closePath();
+          ctx.fill();
+
+          // Upturned airliner winglets
+          ctx.fillStyle = "#0284c7";
+          ctx.beginPath();
+          ctx.moveTo(-156, 12); ctx.lineTo(-164, -10); ctx.lineTo(-154, -8); ctx.lineTo(-148, 12); ctx.closePath();
+          ctx.moveTo(156, 12); ctx.lineTo(164, -10); ctx.lineTo(154, -8); ctx.lineTo(148, 12); ctx.closePath();
+          ctx.fill();
+
+          // Two large under-wing high-bypass turbofan engine pods
+          for (const ex of [-54, 54]) {
+            // Pylon
+            ctx.fillStyle = "#94a3b8";
+            ctx.fillRect(ex - 4, 2, 8, 10);
+            // Cowling
+            ctx.fillStyle = "#e2e8f0";
+            ctx.beginPath();
+            ctx.ellipse(ex, 17, 13, 12, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Dark turbine exhaust core
+            ctx.fillStyle = "#1e293b";
+            ctx.beginPath();
+            ctx.ellipse(ex, 18, 9, 8.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Subtle warm exhaust shimmer (NO fighter afterburner flame!)
+            const g = ctx.createRadialGradient(ex, 19, 1, ex, 19, 10 + state.throttle * 5);
+            g.addColorStop(0, "rgba(255,255,255,0.45)");
+            g.addColorStop(1, "rgba(186,230,253,0)");
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(ex, 19, 10 + state.throttle * 5, 0, Math.PI * 2); ctx.fill();
+          }
+
+          // Horizontal stabilizers (tailplane)
+          ctx.fillStyle = "#e2e8f0";
+          ctx.beginPath();
+          ctx.moveTo(-6, -2); ctx.lineTo(-64, 5); ctx.lineTo(-58, 12); ctx.lineTo(0, 6);
+          ctx.lineTo(58, 12); ctx.lineTo(64, 5); ctx.lineTo(6, -2);
+          ctx.closePath();
+          ctx.fill();
+
+          // Landing gear (nose + twin under-wing main bogies)
+          if (gearDown) {
+            ctx.strokeStyle = "#94a3b8";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(0, 14); ctx.lineTo(0, 36);
+            ctx.moveTo(-30, 12); ctx.lineTo(-30, 34);
+            ctx.moveTo(30, 12); ctx.lineTo(30, 34);
+            ctx.stroke();
+            ctx.fillStyle = "#090d16";
+            ctx.beginPath(); ctx.arc(0, 38, 4.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillRect(-36, 32, 12, 7);
+            ctx.fillRect(24, 32, 12, 7);
+          }
+
+          // Cylindrical passenger fuselage body (rear view with subtle shading)
+          const fg = ctx.createRadialGradient(-6, -6, 4, 0, 2, 22);
+          fg.addColorStop(0, "#ffffff");
+          fg.addColorStop(0.65, "#e2e8f0");
+          fg.addColorStop(1, "#94a3b8");
+          ctx.fillStyle = fg;
+          ctx.beginPath();
+          ctx.ellipse(0, 1, 20, 18, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Airline blue livery cheatline curve
+          ctx.strokeStyle = "#0284c7";
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.arc(0, 1, 19, Math.PI * 0.1, Math.PI * 0.9);
+          ctx.stroke();
+
+          // Rear APU exhaust tip
+          ctx.fillStyle = "#334155";
+          ctx.beginPath();
+          ctx.arc(0, 3, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Single tall swept vertical stabilizer (passenger airliner tail fin)
+          ctx.fillStyle = "#0369a1";
+          ctx.beginPath();
+          ctx.moveTo(-3.5, -10);
+          ctx.lineTo(3.5, -10);
+          ctx.lineTo(2, -52);
+          ctx.lineTo(-2, -52);
+          ctx.closePath();
+          ctx.fill();
+
+          // Airline gold stripe accent on tail fin
+          ctx.fillStyle = "#facc15";
+          ctx.fillRect(-2.5, -36, 5, 4);
+
+          // Red anti-collision beacon + wingtip nav lights
+          const blink = Math.floor(state.time * 3.5) % 2 === 0;
+          if (blink) {
+            ctx.fillStyle = "#ef4444";
+            ctx.beginPath(); ctx.arc(0, -17, 3, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath(); ctx.arc(-159, 10, 3, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(159, 10, 3, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath(); ctx.arc(-155, 13, 2.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#22c55e";
+          ctx.beginPath(); ctx.arc(155, 13, 2.5, 0, Math.PI * 2); ctx.fill();
+
+          ctx.restore();
+        }
+
+        function drawTargetIndicator() {
+          const next = rings.find((r) => r.active && r.next);
+          if (!next) return;
+          const p = project(next.x, next.y, next.z);
+          if (p && p.sx > 30 && p.sx < w - 30 && p.sy > 80 && p.sy < h - 90) return;
+          const dx = next.x - state.x, dz = next.z - state.z;
+          let rel = Math.atan2(dx, dz) - state.yaw;
+          while (rel > Math.PI) rel -= Math.PI * 2;
+          while (rel < -Math.PI) rel += Math.PI * 2;
+          const ang = Math.atan2(next.y - state.y, Math.hypot(dx, dz));
+          const ax = Math.max(46, Math.min(w - 46, w * 0.5 + Math.sin(rel) * Math.min(w * 0.36, 220)));
+          const ay = Math.max(94, Math.min(h - 94, h * 0.5 - Math.sin(ang - state.pitch) * Math.min(h * 0.28, 130)));
+          ctx.save(); ctx.translate(ax, ay);
+          ctx.fillStyle = "rgba(56, 189, 248, 0.92)"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#fff"; ctx.font = "bold 9px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("NEXT", 0, 20);
+          ctx.restore();
+        }
+
+        function render() {
+          drawSkyAndOcean();
+          drawRunway();
+          drawWorldObjects();
+          drawPFDHUD();
+          drawTargetIndicator();
+          drawPassengerAirliner();
+        }
+
+        initWorld();
+        resize();
+
+        return { get running() { return running; }, start, reset, resize, step, render, toggleCam, toggleGear };
+      })();
+
+      /* =====================================================================
+         CAR SIMULATOR (AT/MT Transmission + Live Satellite Map)
+      ===================================================================== */
+      const carSim = (() => {
+        const canvas = document.getElementById("carCanvas");
+        const ctx = canvas.getContext("2d");
+        const overlay = document.getElementById("carOverlay");
+        const elSpeed = document.getElementById("cSpeed");
+        const elGear = document.getElementById("cGear");
+        const elTransLbl = document.getElementById("cTransLbl");
+        const elRpm = document.getElementById("cRpm");
+        const elDist = document.getElementById("cDist");
+        const elScore = document.getElementById("cScore");
+        const elNitroTxt = document.getElementById("cNitroTxt");
+        const elNitroBar = document.getElementById("cNitroBar");
+        const elAlert = document.getElementById("cAlert");
+
+        const btnAT = document.getElementById("btnTransAT");
+        const btnMT = document.getElementById("btnTransMT");
+        const btnCam = document.getElementById("btnCarCam");
+        const mtPaddles = document.getElementById("mtPaddles");
+
+        const mapBox = document.getElementById("cMapBox");
+        const mapTitle = document.getElementById("cMapTitle");
+        const btnMapArea = document.getElementById("cMapArea");
+        const btnMapSize = document.getElementById("cMapSize");
+        let mapAreaKey = "ogaki";
+        const satMap = createSatMap("cLeafletMap", mapAreaKey, 15, "#f97316", false);
+
+        btnMapArea.addEventListener("click", () => {
+          mapAreaKey = mapAreaKey === "ogaki" ? "haneda" : "ogaki";
+          mapTitle.textContent = "🛰 " + AREAS[mapAreaKey].name;
+          btnMapArea.textContent = mapAreaKey === "ogaki" ? "羽田へ" : "大垣へ";
+          satMap.setArea(mapAreaKey);
+        });
+        btnMapSize.addEventListener("click", () => {
+          const exp = mapBox.classList.toggle("expanded");
+          btnMapSize.textContent = exp ? "縮小" : "拡大";
+          satMap.invalidate();
+        });
+
+        let w = 800, h = 500, dpr = 1;
+        let running = false, theme = "day", transmission = "AT", cockpitView = false;
+
+        const GEAR_MAX_KMH = { [-1]: 48, 0: 0, 1: 58, 2: 102, 3: 152, 4: 205, 5: 256, 6: 312 };
+        const GEAR_TORQUE = { [-1]: 1.0, 0: 0, 1: 1.85, 2: 1.42, 3: 1.12, 4: 0.9, 5: 0.72, 6: 0.58 };
+
+        const themes = {
+          day: { skyTop: "#0f3d91", skyBot: "#93c5fd", sun: "#fef08a", mountain: "#334155", grassLight: "#15803d", grassDark: "#166534", roadLight: "#475569", roadDark: "#334155", rumbleLight: "#ef4444", rumbleDark: "#f8fafc", lane: "#e2e8f0" },
+          sunset: { skyTop: "#2e1065", skyBot: "#fb923c", sun: "#fde047", mountain: "#3b1d4a", grassLight: "#4d7c0f", grassDark: "#365314", roadLight: "#3f3f46", roadDark: "#27272a", rumbleLight: "#f97316", rumbleDark: "#fef3c7", lane: "#fde68a" },
+          night: { skyTop: "#020617", skyBot: "#1e1b4b", sun: "#e2e8f0", mountain: "#0f172a", grassLight: "#064e3b", grassDark: "#022c22", roadLight: "#1e293b", roadDark: "#0f172a", rumbleLight: "#38bdf8", rumbleDark: "#1e293b", lane: "#38bdf8" }
+        };
+
+        const ROAD_WIDTH = 2200, SEG_LEN = 200, DRAW_DIST = 220, CAM_HEIGHT = 1040, CAM_DEPTH = 0.84;
+        let segments = [], trackLength = 0, cars = [];
+        const particles = [];
+
+        const state = {
+          position: 0, playerX: 0, kmh: 0, gear: 1, rpm: 900, revCut: false,
+          distance: 0, overtakes: 0, nitro: 1.0, steerVisual: 0,
+          braking: false, boosting: false, crashTimer: 0, skyOffset: 0, screech: 0,
+          mapX: 0, mapZ: 0, mapHeading: 0
+        };
+
+        function addSeg(curve, y) {
+          const n = segments.length, lastY = n === 0 ? 0 : segments[n - 1].p2.world.y;
+          segments.push({ index: n, p1: { world: { y: lastY, z: n * SEG_LEN }, camera: {}, screen: {} }, p2: { world: { y, z: (n + 1) * SEG_LEN }, camera: {}, screen: {} }, curve, sprites: [] });
+        }
+
+        function addRoad(enter, hold, leave, curve, hill) {
+          const startY = segments.length === 0 ? 0 : segments[segments.length - 1].p2.world.y;
+          const endY = startY + hill * SEG_LEN, total = enter + hold + leave;
+          for (let i = 0; i < enter; i++) addSeg(curve * (i / enter) ** 2, startY + (endY - startY) * (0.5 - Math.cos((i / total) * Math.PI) * 0.5));
+          for (let i = 0; i < hold; i++) addSeg(curve, startY + (endY - startY) * (0.5 - Math.cos(((enter + i) / total) * Math.PI) * 0.5));
+          for (let i = 0; i < leave; i++) { const t = i / leave; addSeg(curve * (1 - t) ** 2, startY + (endY - startY) * (0.5 - Math.cos(((enter + hold + i) / total) * Math.PI) * 0.5)); }
+        }
+
+        function buildTrack() {
+          segments = [];
+          addRoad(25, 45, 25, 0, 0);
+          addRoad(25, 45, 25, 2.7, 22);
+          addRoad(25, 40, 25, 0, -18);
+          addRoad(25, 50, 25, -3.3, 18);
+          addRoad(25, 35, 25, 3.8, -14);
+          addRoad(25, 50, 25, -2.1, 28);
+          addRoad(25, 45, 25, 2.4, -36);
+          addRoad(25, 55, 25, 0, 0);
+          trackLength = segments.length * SEG_LEN;
+          for (let i = 0; i < segments.length; i += 4) {
+            segments[i].sprites.push({ offset: -1.32, kind: i % 8 === 0 ? "lamp" : "tree" });
+            segments[i].sprites.push({ offset: 1.32, kind: i % 8 === 0 ? "lamp" : "tree" });
+            if (i % 48 === 0) segments[i].sprites.push({ offset: 0, kind: "gantry" });
+          }
+          cars = [];
+          const palette = ["#ef4444", "#3b82f6", "#eab308", "#a855f7", "#14b8a6", "#f8fafc"];
+          const kinds = ["sedan", "suv", "truck"];
+          for (let i = 0; i < 16; i++) {
+            cars.push({ offset: [-0.62, 0, 0.62][i % 3], z: ((i + 1) * (trackLength / 16)) % trackLength, kmh: 72 + Math.random() * 48, color: palette[i % palette.length], kind: kinds[i % kinds.length] });
+          }
+        }
+
+        function setTransmission(mode) {
+          transmission = mode;
+          elTransLbl.textContent = mode;
+          btnAT.classList.toggle("active", mode === "AT");
+          btnAT.classList.toggle("car-accent", mode === "AT");
+          btnMT.classList.toggle("active", mode === "MT");
+          btnMT.classList.toggle("mt-accent", mode === "MT");
+          mtPaddles.classList.toggle("visible", mode === "MT");
+          if (mode === "AT" && state.gear === 0) state.gear = 1;
+        }
+
+        function toggleTransmission() { setTransmission(transmission === "AT" ? "MT" : "AT"); }
+        function toggleCam() { cockpitView = !cockpitView; btnCam.textContent = cockpitView ? "運転席" : "機外"; }
+        function shiftUp() { if (transmission !== "MT") return; Sound.resume(); if (state.gear < 6) { state.gear += 1; Sound.gearShift(true); } }
+        function shiftDown() { if (transmission !== "MT") return; Sound.resume(); if (state.gear > -1) { if (state.gear === 0 && state.kmh > 15) return; state.gear -= 1; Sound.gearShift(false); } }
+
+        btnAT.addEventListener("click", () => setTransmission("AT"));
+        btnMT.addEventListener("click", () => setTransmission("MT"));
+        btnCam.addEventListener("click", toggleCam);
+        document.getElementById("btnShiftUp").addEventListener("click", shiftUp);
+        document.getElementById("btnShiftDown").addEventListener("click", shiftDown);
+
+        document.querySelectorAll("#panel-car .pill-btn[data-theme]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            theme = btn.dataset.theme;
+            document.querySelectorAll("#panel-car .pill-btn[data-theme]").forEach((b) => b.classList.toggle("active", b === btn));
+          });
+        });
+
+        function reset() {
+          state.position = 0; state.playerX = 0; state.kmh = 0; state.gear = 1; state.rpm = 900; state.revCut = false;
+          state.distance = 0; state.overtakes = 0; state.nitro = 1.0; state.steerVisual = 0; state.crashTimer = 0; state.skyOffset = 0;
+          state.mapX = 0; state.mapZ = 0; state.mapHeading = 0;
+          particles.length = 0;
+          satMap.setArea(mapAreaKey);
+          buildTrack();
+          updateHUD();
+        }
+
+        function resize() {
+          const rect = canvas.parentElement.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) return;
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          w = rect.width; h = rect.height;
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          satMap.invalidate();
+        }
+
+        function start() { Sound.resume(); running = true; overlay.classList.add("hidden"); }
+
+        function findSeg(z) {
+          const idx = Math.floor(z / SEG_LEN) % segments.length;
+          return segments[idx < 0 ? idx + segments.length : idx];
+        }
+
+        function projectPoint(p, camX, camY, camZ) {
+          p.camera.x = -camX; p.camera.y = p.world.y - camY; p.camera.z = p.world.z - camZ;
+          const scale = CAM_DEPTH / Math.max(1, p.camera.z);
+          p.screen.scale = scale;
+          p.screen.x = Math.round(w * 0.5 + scale * p.camera.x * w * 0.5);
+          p.screen.y = Math.round(h * 0.5 - scale * p.camera.y * h * 0.5);
+          p.screen.w = Math.round(scale * ROAD_WIDTH * w * 0.5);
+        }
+
+        function step(dt) {
+          const gas = running && getInput("car", "gas");
+          const brake = running && getInput("car", "brake");
+          const left = running && getInput("car", "left");
+          const right = running && getInput("car", "right");
+          const boostReq = running && (getInput("car", "boost") || (activeTab === "car" && spaceDown));
+
+          state.braking = brake;
+          state.boosting = boostReq && state.nitro > 0.04 && state.kmh > 15 && state.gear > 0;
+
+          if (!running) {
+            state.kmh = 85;
+            state.position = (state.position + state.kmh * 45 * dt) % trackLength;
+            state.skyOffset += findSeg(state.position).curve * dt * 0.38;
+            Sound.updateCarEngine(false, 0, false, false, 0);
+            return;
+          }
+
+          if (state.boosting) state.nitro = Math.max(0, state.nitro - dt * 0.34);
+          else state.nitro = Math.min(1, state.nitro + dt * 0.14);
+
+          if (transmission === "AT") {
+            if (state.gear <= 0 && gas) { state.gear = 1; Sound.gearShift(true); }
+            if (state.gear >= 1) {
+              const gMax = GEAR_MAX_KMH[state.gear];
+              const upPt = state.boosting ? gMax * 0.94 : gMax * 0.86;
+              if (state.kmh > upPt && state.gear < 6) { state.gear += 1; Sound.gearShift(true); }
+              else if (state.gear > 1 && state.kmh < GEAR_MAX_KMH[state.gear - 1] * 0.62) { state.gear -= 1; Sound.gearShift(false); }
+            }
+          }
+
+          const absKmh = Math.abs(state.kmh);
+          const gMax = GEAR_MAX_KMH[state.gear], gTorque = GEAR_TORQUE[state.gear] || 0;
+          state.revCut = false;
+
+          if (state.gear === 0) {
+            state.rpm += ((gas ? 7400 : 900) - state.rpm) * Math.min(1, dt * 8);
+            state.kmh *= (1 - dt * 0.25);
+          } else if (state.gear === -1) {
+            if (gas) state.kmh = Math.max(-gMax, state.kmh - 24 * dt);
+            else if (brake) state.kmh = Math.min(0, state.kmh + 60 * dt);
+            else state.kmh *= (1 - dt * 0.8);
+            state.rpm = 900 + (Math.abs(state.kmh) / gMax) * 6600;
+          } else {
+            let targetRpm = 900 + (absKmh / gMax) * 7100;
+            if (targetRpm >= 7750 && gas) { state.revCut = true; targetRpm = 7600 + Math.sin(performance.now() * 0.08) * 180; }
+            state.rpm += (targetRpm - state.rpm) * Math.min(1, dt * 10);
+            if ((gas || state.boosting) && !state.revCut) {
+              const eff = state.rpm < 2200 ? 0.58 : 1.0;
+              state.kmh += (26 * gTorque * eff + (state.boosting ? 28 : 0)) * dt;
+            } else if (brake) state.kmh = Math.max(0, state.kmh - 110 * dt);
+            else state.kmh = Math.max(0, state.kmh - (10 + gTorque * 8) * dt);
+          }
+
+          const offRoad = Math.abs(state.playerX) > 1.05;
+          if (offRoad && state.kmh > 65) state.kmh -= 42 * dt;
+          if (state.gear >= 1) {
+            const cap = gMax * (state.boosting ? 1.06 : 1.0);
+            if (state.kmh > cap) state.kmh += (cap - state.kmh) * Math.min(1, dt * 4);
+          }
+
+          const speedRatio = Math.min(1, Math.abs(state.kmh) / 260);
+          const dx = dt * 2.15 * Math.max(0.2, speedRatio);
+          let steerDir = 0;
+          if (left) { state.playerX -= dx; steerDir = -1; }
+          if (right) { state.playerX += dx; steerDir = 1; }
+          state.steerVisual += (steerDir - state.steerVisual) * Math.min(1, dt * 10);
+
+          const playerSeg = findSeg(state.position);
+          const centForce = dx * speedRatio * playerSeg.curve * 0.42;
+          state.playerX = Math.max(-2.1, Math.min(2.1, state.playerX - centForce));
+
+          const lateralLoad = Math.abs(steerDir * speedRatio) + Math.abs(centForce * 28);
+          state.screech = ((lateralLoad > 1.05 || (brake && state.kmh > 70) || offRoad) && state.kmh > 45) ? Math.min(1, lateralLoad * 0.7) : 0;
+          if (state.screech > 0.2 && !cockpitView && Math.random() < 0.7) {
+            particles.push({ x: w * 0.5 + (Math.random() > 0.5 ? -56 : 56), y: h * 0.90, vx: (Math.random() - 0.5) * 28, vy: -12 - Math.random() * 24, r: 6 + Math.random() * 8, life: 0.45, color: offRoad ? "rgba(180,145,95,0.55)" : "rgba(226,232,240,0.5)" });
+          }
+          for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.r += 22 * dt; p.life -= dt;
+            if (p.life <= 0) particles.splice(i, 1);
+          }
+
+          const prevPos = state.position;
+          state.position = (state.position + state.kmh * 48 * dt + trackLength) % trackLength;
+          if (state.kmh > 0) state.distance += (state.kmh * dt) / 3600;
+          state.skyOffset += playerSeg.curve * speedRatio * dt * 1.15;
+
+          // Update live real-world satellite map position
+          const meters = (state.kmh / 3.6) * dt * 1.4;
+          state.mapHeading += playerSeg.curve * speedRatio * dt * 0.25;
+          state.mapX += Math.sin(state.mapHeading) * meters;
+          state.mapZ += Math.cos(state.mapHeading) * meters;
+          if (activeTab === "car") {
+            satMap.update(state.mapX, state.mapZ, state.mapHeading);
+          }
+
+          for (const c of cars) {
+            const oldZ = c.z;
+            c.z = (c.z + c.kmh * 48 * dt) % trackLength;
+            if (oldZ > prevPos && c.z <= state.position && state.position - prevPos < 2000 && state.kmh > c.kmh) {
+              state.overtakes += 1; Sound.passCar();
+            }
+            if (Math.abs(c.z - state.position) < 210 && Math.abs(c.offset - state.playerX) < 0.42) {
+              state.kmh = Math.max(25, state.kmh * 0.42);
+              state.playerX += (state.playerX >= c.offset ? 0.35 : -0.35);
+              c.z = (c.z + 480) % trackLength;
+              state.crashTimer = 0.65; Sound.bump();
+            }
+          }
+
+          if (state.crashTimer > 0) state.crashTimer = Math.max(0, state.crashTimer - dt);
+
+          if (state.crashTimer > 0.05) { elAlert.textContent = "衝突！"; elAlert.className = "hud-alert show"; }
+          else if (transmission === "MT" && state.rpm > 7250 && state.gear >= 1 && state.gear < 6) { elAlert.textContent = "▲ SHIFT UP！(Eキー)"; elAlert.className = "hud-alert show shift-warn"; }
+          else if (state.boosting) { elAlert.textContent = "ニトロ・ブースト！"; elAlert.className = "hud-alert show car-boost"; }
+          else elAlert.className = "hud-alert";
+
+          Sound.updateCarEngine(running && activeTab === "car", Math.max(0, Math.min(1, (state.rpm - 800) / 7200)), state.boosting, state.revCut, state.screech);
+          updateHUD();
+        }
+
+        function updateHUD() {
+          elSpeed.textContent = Math.max(0, Math.round(state.kmh));
+          elGear.textContent = state.gear === -1 ? "R" : state.gear === 0 ? "N" : (transmission === "AT" ? "D" : "") + state.gear;
+          elRpm.textContent = Math.round(state.rpm);
+          elDist.textContent = state.distance.toFixed(1);
+          elScore.textContent = state.overtakes;
+          const nPct = Math.round(state.nitro * 100);
+          elNitroTxt.textContent = nPct + "%";
+          elNitroBar.style.width = nPct + "%";
+        }
+
+        function drawQuad(color, x1, y1, w1, x2, y2, w2) {
+          ctx.fillStyle = color;
+          ctx.beginPath(); ctx.moveTo(x1 - w1, y1); ctx.lineTo(x2 - w2, y2); ctx.lineTo(x2 + w2, y2); ctx.lineTo(x1 + w1, y1); ctx.closePath(); ctx.fill();
+        }
+
+        function drawSky(t) {
+          const sg = ctx.createLinearGradient(0, 0, 0, h * 0.56);
+          sg.addColorStop(0, t.skyTop); sg.addColorStop(1, t.skyBot);
+          ctx.fillStyle = sg; ctx.fillRect(0, 0, w, h);
+          const sx = w * 0.72 - ((state.skyOffset * 18) % w), sy = h * 0.24;
+          ctx.fillStyle = t.sun; ctx.beginPath(); ctx.arc(sx, sy, theme === "night" ? 26 : 44, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = t.mountain;
+          ctx.beginPath(); ctx.moveTo(0, h * 0.55);
+          for (let x = 0; x <= w + 60; x += 60) {
+            const p = x * 0.008 + state.skyOffset * 0.35;
+            ctx.lineTo(x, h * 0.42 - Math.abs(Math.sin(p) * Math.cos(p * 0.5)) * 78);
+          }
+          ctx.lineTo(w, h * 0.56); ctx.closePath(); ctx.fill();
+        }
+
+        function drawTrafficCar(cx, by, scale, car) {
+          const cw = Math.max(12, 540 * scale * w * 0.5);
+          const ch = car.kind === "truck" ? cw * 0.92 : car.kind === "suv" ? cw * 0.7 : cw * 0.56;
+          ctx.save(); ctx.translate(cx, by);
+          ctx.fillStyle = "rgba(0,0,0,0.4)"; ctx.beginPath(); ctx.ellipse(0, 0, cw * 0.56, ch * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+          if (car.kind === "truck") {
+            ctx.fillStyle = "#e2e8f0"; ctx.fillRect(-cw * 0.5, -ch, cw, ch * 0.85);
+            ctx.fillStyle = "#475569"; ctx.fillRect(-cw * 0.5, -ch * 0.18, cw, ch * 0.15);
+          } else {
+            ctx.fillStyle = car.color; ctx.fillRect(-cw * 0.5, -ch * 0.7, cw, ch * 0.56);
+            ctx.fillRect(-cw * 0.37, -ch, cw * 0.74, ch * 0.34);
+            ctx.fillStyle = "#0f172a"; ctx.fillRect(-cw * 0.31, -ch * 0.93, cw * 0.62, ch * 0.22);
+          }
+          ctx.fillStyle = "#ef4444";
+          ctx.fillRect(-cw * 0.46, -ch * 0.32, cw * 0.18, ch * 0.1);
+          ctx.fillRect(cw * 0.28, -ch * 0.32, cw * 0.18, ch * 0.1);
+          ctx.restore();
+        }
+
+        function drawSprite(kind, sx, by, scale) {
+          const sz = Math.max(4, 340 * scale * w * 0.5);
+          if (kind === "tree") {
+            ctx.fillStyle = "#5c3a21"; ctx.fillRect(sx - sz * 0.1, by - sz * 0.55, sz * 0.2, sz * 0.55);
+            ctx.fillStyle = theme === "night" ? "#064e3b" : "#15803d"; ctx.beginPath(); ctx.arc(sx, by - sz * 0.85, sz * 0.52, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = theme === "night" ? "#047857" : "#22c55e"; ctx.beginPath(); ctx.arc(sx - sz * 0.12, by - sz * 0.96, sz * 0.28, 0, Math.PI * 2); ctx.fill();
+          } else if (kind === "lamp") {
+            ctx.fillStyle = "#64748b"; ctx.fillRect(sx - sz * 0.05, by - sz * 1.4, sz * 0.1, sz * 1.4);
+            ctx.fillStyle = theme === "night" ? "#fef08a" : "#cbd5e1"; ctx.beginPath(); ctx.arc(sx, by - sz * 1.42, sz * 0.16, 0, Math.PI * 2); ctx.fill();
+          } else if (kind === "gantry") {
+            const gw = sz * 5.2;
+            ctx.fillStyle = "#475569"; ctx.fillRect(sx - gw * 0.5, by - sz * 2.1, sz * 0.16, sz * 2.1); ctx.fillRect(sx + gw * 0.5 - sz * 0.16, by - sz * 2.1, sz * 0.16, sz * 2.1);
+            ctx.fillStyle = "#065f46"; ctx.fillRect(sx - gw * 0.45, by - sz * 2.1, gw * 0.9, sz * 0.58);
+          }
+        }
+
+        function drawAnalogTach() {
+          const r = Math.min(52, Math.max(38, w * 0.056));
+          const cx = w - r - 18, cy = h - r - 76;
+          if (w < 540) return;
+          ctx.save(); ctx.translate(cx, cy);
+          ctx.fillStyle = "rgba(8, 13, 25, 0.82)"; ctx.strokeStyle = "rgba(148, 163, 184, 0.35)"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          const startA = Math.PI * 0.75, endA = Math.PI * 2.25, redStart = startA + (endA - startA) * (6800 / 8000);
+          ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, r - 7, redStart, endA); ctx.stroke();
+          ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, r - 7, startA, redStart); ctx.stroke();
+          const nAng = startA + (endA - startA) * Math.max(0, Math.min(1, state.rpm / 8000));
+          ctx.strokeStyle = state.rpm > 7000 ? "#ef4444" : "#f97316"; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(nAng) * (r - 11), Math.sin(nAng) * (r - 11)); ctx.stroke();
+          ctx.fillStyle = "#f8fafc"; ctx.font = "900 15px ui-monospace, monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(state.gear === -1 ? "R" : state.gear === 0 ? "N" : (transmission === "AT" ? "D" : "") + state.gear, 0, r * 0.36);
+          ctx.fillStyle = state.rpm > 7000 ? "#f87171" : "#94a3b8"; ctx.font = "bold 8px sans-serif"; ctx.fillText("RPM x1000", 0, -r * 0.28);
+          ctx.restore();
+        }
+
+        function drawPlayerOrCockpit() {
+          const shake = state.crashTimer > 0.2 ? (Math.random() - 0.5) * 11 : 0;
+          if (cockpitView) {
+            ctx.save();
+            ctx.fillStyle = "#0b1120";
+            ctx.beginPath(); ctx.moveTo(0, h); ctx.lineTo(0, h * 0.78); ctx.quadraticCurveTo(w * 0.5, h * 0.68, w, h * 0.78); ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+            const swR = Math.min(115, w * 0.22);
+            ctx.translate(w * 0.5 + shake, h * 0.96); ctx.rotate(state.steerVisual * 0.75);
+            ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 20; ctx.beginPath(); ctx.arc(0, 0, swR, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 20; ctx.beginPath(); ctx.arc(0, 0, swR, -Math.PI * 0.54, -Math.PI * 0.46); ctx.stroke();
+            ctx.strokeStyle = "#334155"; ctx.lineWidth = 16; ctx.beginPath(); ctx.moveTo(-swR, 0); ctx.lineTo(swR, 0); ctx.moveTo(0, 0); ctx.lineTo(0, swR); ctx.stroke();
+            ctx.restore();
+            return;
+          }
+
+          const cx = w * 0.5 + shake, by = h * 0.91 + (state.kmh > 10 ? Math.sin(performance.now() * 0.035) * 1.4 : 0);
+          const scale = Math.max(0.75, Math.min(1.22, w / 850));
+          for (const p of particles) { ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
+          ctx.save(); ctx.translate(cx, by); ctx.rotate(state.steerVisual * 0.07); ctx.scale(scale, scale);
+          ctx.fillStyle = "rgba(0,0,0,0.52)"; ctx.beginPath(); ctx.ellipse(0, 8, 96, 17, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#090d16"; ctx.fillRect(-88, -24, 28, 30); ctx.fillRect(60, -24, 28, 30);
+          ctx.fillStyle = "#0f172a"; ctx.fillRect(-76, -24, 152, 16);
+          const bg = ctx.createLinearGradient(-86, -54, 86, -12); bg.addColorStop(0, "#c2410c"); bg.addColorStop(0.5, "#f97316"); bg.addColorStop(1, "#c2410c");
+          ctx.fillStyle = bg; ctx.beginPath(); ctx.roundRect(-86, -54, 172, 42, 11); ctx.fill();
+          ctx.fillStyle = "#ea580c"; ctx.beginPath(); ctx.moveTo(-66, -52); ctx.lineTo(-46, -88); ctx.lineTo(46, -88); ctx.lineTo(66, -52); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.moveTo(-52, -54); ctx.lineTo(-38, -81); ctx.lineTo(38, -81); ctx.lineTo(52, -54); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#1e293b"; ctx.fillRect(-76, -66, 152, 9);
+          ctx.fillStyle = state.braking ? "#ff2222" : "#dc2626";
+          if (state.braking || theme === "night") { ctx.shadowColor = "#ef4444"; ctx.shadowBlur = state.braking ? 26 : 12; }
+          ctx.fillRect(-76, -42, 152, 9); ctx.shadowBlur = 0;
+          ctx.fillStyle = "#f8fafc"; ctx.fillRect(-20, -30, 40, 14);
+          for (const ex of [-50, -38, 38, 50]) {
+            ctx.fillStyle = "#64748b"; ctx.beginPath(); ctx.arc(ex, -14, 4.5, 0, Math.PI * 2); ctx.fill();
+            if (state.boosting) { ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.moveTo(ex - 4, -12); ctx.lineTo(ex + 4, -12); ctx.lineTo(ex, 6 + Math.random() * 18); ctx.closePath(); ctx.fill(); }
+          }
+          ctx.restore();
+        }
+
+        function render() {
+          const t = themes[theme];
+          drawSky(t);
+          const baseSeg = findSeg(state.position), basePct = (state.position % SEG_LEN) / SEG_LEN;
+          const playerY = baseSeg.p1.world.y + (baseSeg.p2.world.y - baseSeg.p1.world.y) * basePct;
+          let maxY = h, x = 0, dx = -(baseSeg.curve * basePct);
+          const projected = [];
+          for (let n = 0; n < DRAW_DIST; n++) {
+            const seg = segments[(baseSeg.index + n) % segments.length];
+            const camZ = state.position - (seg.index < baseSeg.index ? trackLength : 0);
+            projectPoint(seg.p1, state.playerX * ROAD_WIDTH - x, playerY + CAM_HEIGHT, camZ);
+            projectPoint(seg.p2, state.playerX * ROAD_WIDTH - x - dx, playerY + CAM_HEIGHT, camZ);
+            x += dx; dx += seg.curve;
+            if (seg.p1.camera.z <= CAM_DEPTH || seg.p2.screen.y >= seg.p1.screen.y || seg.p2.screen.y >= maxY) continue;
+            const alt = Math.floor(seg.index / 3) % 2 === 0;
+            ctx.fillStyle = alt ? t.grassLight : t.grassDark;
+            ctx.fillRect(0, seg.p2.screen.y, w, seg.p1.screen.y - seg.p2.screen.y);
+            drawQuad(alt ? t.rumbleLight : t.rumbleDark, seg.p1.screen.x, seg.p1.screen.y, seg.p1.screen.w * 1.15, seg.p2.screen.x, seg.p2.screen.y, seg.p2.screen.w * 1.15);
+            drawQuad(alt ? t.roadLight : t.roadDark, seg.p1.screen.x, seg.p1.screen.y, seg.p1.screen.w, seg.p2.screen.x, seg.p2.screen.y, seg.p2.screen.w);
+            if (alt) {
+              drawQuad(t.lane, seg.p1.screen.x - seg.p1.screen.w * 0.34, seg.p1.screen.y, seg.p1.screen.w * 0.024, seg.p2.screen.x - seg.p2.screen.w * 0.34, seg.p2.screen.y, seg.p2.screen.w * 0.024);
+              drawQuad(t.lane, seg.p1.screen.x + seg.p1.screen.w * 0.34, seg.p1.screen.y, seg.p1.screen.w * 0.024, seg.p2.screen.x + seg.p2.screen.w * 0.34, seg.p2.screen.y, seg.p2.screen.w * 0.024);
+            }
+            projected.push({ seg, clipY: maxY }); maxY = seg.p2.screen.y;
+          }
+          for (let i = projected.length - 1; i >= 0; i--) {
+            const { seg, clipY } = projected[i];
+            if (seg.p1.screen.y > clipY + 4) continue;
+            for (const sp of seg.sprites) drawSprite(sp.kind, seg.p1.screen.x + seg.p1.screen.w * sp.offset, seg.p1.screen.y, seg.p1.screen.scale);
+            for (const c of cars) if (Math.floor(c.z / SEG_LEN) % segments.length === seg.index) drawTrafficCar(seg.p1.screen.x + seg.p1.screen.w * c.offset, seg.p1.screen.y, seg.p1.screen.scale, c);
+          }
+          drawPlayerOrCockpit();
+          drawAnalogTach();
+        }
+
+        buildTrack();
+        resize();
+
+        return { get running() { return running; }, start, reset, resize, step, render, toggleTransmission, toggleCam, shiftUp, shiftDown };
+      })();
+
+      /* =====================================================================
+         TABS, HEADER BUTTONS & MAIN LOOP
+      ===================================================================== */
+      const tabButtons = document.querySelectorAll(".tab-btn[data-tab]");
+      const panels = { flight: document.getElementById("panel-flight"), car: document.getElementById("panel-car") };
+
+      function switchTab(tab) {
+        if (activeTab === tab) return;
+        activeTab = tab;
+        tabButtons.forEach((btn) => {
+          const isAct = btn.dataset.tab === tab;
+          btn.classList.toggle("active", isAct);
+          btn.setAttribute("aria-selected", String(isAct));
+        });
+        panels.flight.classList.toggle("active", tab === "flight");
+        panels.car.classList.toggle("active", tab === "car");
+        requestAnimationFrame(() => { if (tab === "flight") flightSim.resize(); else carSim.resize(); });
+      }
+
+      tabButtons.forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+      document.getElementById("btnFlightStart").addEventListener("click", () => flightSim.start());
+      document.getElementById("btnCarStart").addEventListener("click", () => carSim.start());
+
+      const btnSound = document.getElementById("btnSound");
+      btnSound.addEventListener("click", () => {
+        Sound.resume();
+        const next = !Sound.isEnabled();
+        Sound.setEnabled(next);
+        btnSound.textContent = next ? "🔊 音ON" : "🔇 音OFF";
+        btnSound.classList.toggle("muted", !next);
+      });
+
+      document.getElementById("btnReset").addEventListener("click", () => {
+        Sound.resume();
+        if (activeTab === "flight") flightSim.reset(); else carSim.reset();
+      });
+
+      window.addEventListener("resize", () => { flightSim.resize(); carSim.resize(); });
+
+      let lastTime = performance.now(), rafId = null;
+      function loop(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        if (activeTab === "flight") { flightSim.step(dt); flightSim.render(); }
+        else { carSim.step(dt); carSim.render(); }
+        rafId = requestAnimationFrame(loop);
+      }
+
+      window.addEventListener("load", () => {
+        flightSim.resize(); carSim.resize();
+        if (rafId) cancelAnimationFrame(rafId);
+        lastTime = performance.now();
+        rafId = requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
