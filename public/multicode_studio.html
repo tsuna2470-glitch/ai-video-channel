@@ -1,0 +1,2331 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MultiCode Studio - Scratch 3.0 / Python / HTML・CSS・JS / Java エディタ & アプリビルダー</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --bg-app: #0b1120;
+      --bg-panel: #111827;
+      --bg-editor: #0f172a;
+      --border: #26334a;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: "Helvetica Neue", "Inter", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", "Consolas", "Monaco", monospace;
+    }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Light scrollbar for Scratch 3.0 workspace */
+    .scratch-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+    .scratch-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
+    .scratch-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    .scratch-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Code Editor */
+    .editor-wrap {
+      display: flex;
+      position: relative;
+      height: 100%;
+      min-height: 220px;
+      background: var(--bg-editor);
+      overflow: hidden;
+    }
+    .line-gutter {
+      width: 46px;
+      padding: 14px 8px 14px 4px;
+      text-align: right;
+      background: #0c1322;
+      color: #475569;
+      border-right: 1px solid #1e293b;
+      user-select: none;
+      overflow: hidden;
+      line-height: 1.65;
+      font-size: 13px;
+    }
+    .code-textarea {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      padding: 14px 16px;
+      background: transparent;
+      color: #e2e8f0;
+      border: none;
+      outline: none;
+      resize: none;
+      line-height: 1.65;
+      font-size: 13px;
+      tab-size: 2;
+      white-space: pre;
+      overflow: auto;
+      caret-color: #818cf8;
+    }
+
+    /* ============================================================
+       AUTHENTIC SCRATCH 3.0 THEME & PUZZLE BLOCKS
+       ============================================================ */
+    .scratch-root {
+      background: #e9f1fc;
+      color: #575e75;
+    }
+    .scratch-dot-bg {
+      background-color: #f9f9f9;
+      background-image: radial-gradient(#d8dfe9 1.5px, transparent 1.5px);
+      background-size: 22px 22px;
+    }
+    .sc-cat-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 7px 2px;
+      width: 100%;
+      font-size: 10px;
+      font-weight: 700;
+      color: #575e75;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+    }
+    .sc-cat-btn:hover { color: #4c97ff; background: #e9f1fc; }
+    .sc-cat-btn.active { background: #e9f1fc; color: #1e293b; }
+    .sc-cat-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.3);
+    }
+
+    /* Official Scratch 3.0 Colors */
+    .sc-motion  { background: #4C97FF; border: 1px solid #3373CC; }
+    .sc-looks   { background: #9966FF; border: 1px solid #774DCB; }
+    .sc-sound   { background: #CF63CF; border: 1px solid #BD42BD; }
+    .sc-events  { background: #FFBF00; border: 1px solid #CC9900; }
+    .sc-control { background: #FFAB19; border: 1px solid #CF8B17; }
+    .sc-sensing { background: #5CB1D6; border: 1px solid #2E8EB8; }
+    .sc-ops     { background: #59C059; border: 1px solid #389438; }
+    .sc-vars     { background: #FF8C1A; border: 1px solid #DB6E00; }
+    .sc-myblocks { background: #FF6680; border: 1px solid #FF3355; }
+    .sc-pen      { background: #0FBD8C; border: 1px solid #0B8E69; }
+    .sc-reporter { border-radius: 999px !important; min-height: 32px !important; padding: 4px 12px !important; }
+    .sc-reporter::after { display: none !important; }
+
+    /* Authentic puzzle notch stack block */
+    .sc-block {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 40px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+      user-select: none;
+    }
+    .sc-block::after {
+      content: "";
+      position: absolute;
+      left: 16px;
+      bottom: -5px;
+      width: 24px;
+      height: 5px;
+      background: inherit;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.22);
+      border-left: 1px solid rgba(0, 0, 0, 0.18);
+      border-right: 1px solid rgba(0, 0, 0, 0.18);
+      border-radius: 0 0 4px 4px;
+      z-index: 2;
+    }
+
+    /* Authentic Hat Block (Events: 緑の旗が押されたとき) */
+    .sc-hat {
+      border-radius: 26px 26px 6px 6px;
+      padding-top: 12px;
+      padding-bottom: 8px;
+      min-height: 46px;
+    }
+
+    /* Scratch pill input */
+    .sc-input {
+      background: #ffffff;
+      color: #575e75;
+      border: 1px solid rgba(0, 0, 0, 0.15);
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      outline: none;
+      text-align: center;
+      min-width: 36px;
+      max-width: 140px;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.08);
+    }
+    .sc-input:focus { border-color: #3373cc; box-shadow: 0 0 0 2px rgba(76,151,255,0.35); }
+
+    /* C-shaped control wrap (repeat) */
+    .sc-c-wrap {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      position: relative;
+    }
+    .sc-c-head {
+      border-bottom-left-radius: 0 !important;
+      padding-right: 14px;
+    }
+    .sc-c-body {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 5px 0 5px 16px;
+      border-left: 16px solid #FFAB19;
+      box-shadow: inset 1px 0 0 #CF8B17;
+      min-height: 28px;
+      gap: 0;
+    }
+    .sc-c-foot {
+      position: relative;
+      height: 22px;
+      min-width: 120px;
+      background: #FFAB19;
+      border: 1px solid #CF8B17;
+      border-top: none;
+      border-radius: 0 6px 6px 6px;
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      color: rgba(255,255,255,0.9);
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .sc-c-foot::after {
+      content: "";
+      position: absolute;
+      left: 16px;
+      bottom: -5px;
+      width: 24px;
+      height: 5px;
+      background: #FFAB19;
+      border-bottom: 1px solid #CF8B17;
+      border-left: 1px solid #CF8B17;
+      border-right: 1px solid #CF8B17;
+      border-radius: 0 0 4px 4px;
+      z-index: 2;
+    }
+
+    /* Speech bubble with tail */
+    .sc-bubble {
+      position: absolute;
+      background: #ffffff;
+      color: #575e75;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+      max-width: 180px;
+      word-break: break-word;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .sc-bubble::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      left: 16px;
+      border-width: 8px 6px 0;
+      border-style: solid;
+      border-color: #ffffff transparent transparent;
+    }
+    .sc-bubble::before {
+      content: "";
+      position: absolute;
+      bottom: -11px;
+      left: 14px;
+      border-width: 10px 8px 0;
+      border-style: solid;
+      border-color: #cbd5e1 transparent transparent;
+    }
+
+    /* Scratch palette button */
+    .sc-pal-item {
+      cursor: pointer;
+      transition: transform 0.08s ease, filter 0.1s ease;
+    }
+    .sc-pal-item:hover { filter: brightness(1.06); }
+    .sc-pal-item:active { transform: scale(0.98); }
+    .sc-pal-item, .sc-drag-row .sc-block { cursor: grab; touch-action: none; }
+    .sc-drag-row.dragging { opacity: 0.35; }
+    .sc-ghost {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      opacity: 0.94;
+      transform: scale(1.04) rotate(1.2deg);
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.32) !important;
+      transition: none !important;
+    }
+    .sc-drop-over-top { box-shadow: inset 0 4px 0 0 #4C97FF !important; }
+    .sc-drop-over-bottom { box-shadow: inset 0 -4px 0 0 #4C97FF !important; }
+    .sc-palette-trash { background: #fee2e2 !important; outline: 2px dashed #ef4444; outline-offset: -4px; }
+    .sc-stage-drop-active { outline: 3px dashed #4C97FF; outline-offset: -6px; }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .toast-item { animation: slideIn 0.2s ease-out; }
+    .hidden-panel { display: none !important; }
+  </style>
+</head>
+<body class="flex flex-col h-screen bg-slate-950 text-slate-100">
+
+  <!-- TOP HEADER -->
+  <header class="flex items-center justify-between gap-2 px-3 py-2 bg-slate-900 border-b border-slate-800 shrink-0 flex-wrap">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg shrink-0">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+      </div>
+      <div class="truncate">
+        <h1 class="text-sm font-bold tracking-tight leading-tight text-white">MultiCode Studio</h1>
+        <p class="text-[11px] text-slate-400 leading-tight hidden sm:block">Scratch 3.0 / Python / HTML・CSS・JS / Java</p>
+      </div>
+    </div>
+
+    <!-- Language Mode Switcher -->
+    <nav id="langTabs" class="flex items-center gap-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800 overflow-x-auto max-w-full">
+      <button type="button" data-mode="scratch" class="mode-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition">
+        <span>🐱</span><span>Scratch</span>
+      </button>
+      <button type="button" data-mode="python" class="mode-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition">
+        <span>🐍</span><span>Python</span>
+      </button>
+      <button type="button" data-mode="web" class="mode-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition">
+        <span>🌐</span><span>HTML/CSS/JS</span>
+      </button>
+      <button type="button" data-mode="java" class="mode-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition">
+        <span>☕</span><span>Java</span>
+      </button>
+    </nav>
+
+    <!-- Primary Actions -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button type="button" id="btnRun" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow transition cursor-pointer">
+        <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        <span>実行</span>
+      </button>
+      <button type="button" id="btnStop" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600/90 text-slate-200 hover:text-white text-xs font-semibold flex items-center gap-1 transition cursor-pointer" title="停止">
+        <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+        <span class="hidden md:inline">停止</span>
+      </button>
+      <button type="button" id="btnOpenBuild" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-indigo-900/40 transition cursor-pointer">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+        </svg>
+        <span>アプリ化ビルド</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- SECONDARY TOOLBAR -->
+  <div class="flex items-center justify-between gap-2 px-3 py-1.5 bg-slate-900/60 border-b border-slate-800/90 text-xs shrink-0 flex-wrap">
+    <div class="flex items-center gap-2 flex-wrap">
+      <label class="text-slate-400 flex items-center gap-1.5">
+        <span>サンプル:</span>
+        <select id="sampleSelect" class="bg-slate-800 border border-slate-700 text-slate-100 rounded-md px-2 py-1 text-xs outline-none focus:border-indigo-500"></select>
+      </label>
+      <span id="runtimeBadge" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700"></span>
+    </div>
+
+    <div class="flex items-center gap-1.5">
+      <button type="button" id="btnFontMinus" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold" title="文字を小さく">A-</button>
+      <button type="button" id="btnFontPlus" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold" title="文字を大きく">A+</button>
+      <button type="button" id="btnResetCode" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center gap-1" title="コード初期化">
+        <span>↺</span><span class="hidden sm:inline">リセット</span>
+      </button>
+      <button type="button" id="btnSaveLocal" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center gap-1" title="ブラウザに保存">
+        <span>💾</span><span class="hidden sm:inline">保存</span>
+      </button>
+      <span class="hidden lg:inline text-[11px] text-slate-500 ml-1">Ctrl+Enter で実行</span>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- ========================================== -->
+    <!-- 1. AUTHENTIC SCRATCH 3.0 MODE PANEL        -->
+    <!-- ========================================== -->
+    <section id="panelScratch" class="scratch-root flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+
+      <!-- Left: Scratch 3.0 Category Rail + Block Palette -->
+      <div class="flex lg:h-full bg-white border-b lg:border-b-0 lg:border-r border-slate-300 shrink-0 max-h-52 lg:max-h-none lg:w-[290px]">
+        <!-- Colored Dot Category Sidebar -->
+        <div id="scCategoryRail" class="w-[62px] bg-white border-r border-slate-200 overflow-y-auto scratch-scroll shrink-0 flex flex-col py-1"></div>
+        <!-- Filtered Block Palette -->
+        <div class="flex-1 bg-[#f9fafb] overflow-y-auto scratch-scroll p-2.5">
+          <div id="scPaletteHeading" class="text-[11px] font-bold text-slate-600 mb-2">動き</div>
+          <div id="scratchPalette" class="flex flex-col items-start gap-2.5 pb-4"></div>
+        </div>
+      </div>
+
+      <!-- Center: Dot-Grid Script Area -->
+      <div class="flex-1 min-h-0 flex flex-col scratch-dot-bg border-b lg:border-b-0 lg:border-r border-slate-300">
+        <!-- Scratch-style mini tab header -->
+        <div class="px-3 py-1.5 bg-[#e9f1fc] border-b border-slate-300 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-1">
+            <span class="px-3 py-1 rounded-t-lg bg-white border border-b-0 border-slate-300 text-xs font-bold text-[#4C97FF] flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+              <span>コード</span>
+            </span>
+            <span class="px-2.5 py-1 text-[11px] text-slate-500">ドラッグ＆ドロップで追加・並び替え・パレットに戻して削除</span>
+          </div>
+          <button type="button" id="btnScratchClear" class="text-[11px] px-2.5 py-1 rounded-md bg-white border border-slate-300 hover:bg-rose-50 hover:text-rose-600 text-slate-600 font-bold transition cursor-pointer">すべて削除</button>
+        </div>
+
+        <div id="scratchScriptArea" class="flex-1 p-5 overflow-auto scratch-scroll"></div>
+      </div>
+
+      <!-- Right: Authentic Scratch Stage (4:3) + Sprite Pane -->
+      <div class="lg:w-[400px] xl:w-[460px] flex flex-col bg-[#e9f1fc] shrink-0 min-h-[320px] p-2 gap-2 overflow-y-auto scratch-scroll">
+        <!-- Stage Top Controls (Green Flag & Stop Octagon) -->
+        <div class="flex items-center justify-between px-1">
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="btnScratchFlag" title="緑の旗 (実行)" class="w-9 h-8 rounded-md hover:bg-emerald-100 flex items-center justify-center transition cursor-pointer">
+              <svg class="w-6 h-6" viewBox="0 0 24 24">
+                <path d="M5 3v18" stroke="#45993d" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M5 4c3-1.5 5 1.5 8 0s5 0 6 0v9c-1 0-3 1.5-6 0s-5-1.5-8 0z" fill="#4cbf56" stroke="#45993d" stroke-width="1.2" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <button type="button" id="btnScratchStop" title="停止" class="w-9 h-8 rounded-md hover:bg-rose-100 flex items-center justify-center transition cursor-pointer">
+              <svg class="w-5 h-5" viewBox="0 0 24 24">
+                <polygon points="8,3 16,3 21,8 21,16 16,21 8,21 3,16 3,8" fill="#ec5959" stroke="#b84848" stroke-width="1.5"/>
+              </svg>
+            </button>
+            <span id="scratchStatus" class="text-[11px] font-bold text-slate-600 ml-1">待機中</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button type="button" id="btnScratchResetSprite" class="text-[11px] px-2 py-1 rounded bg-white border border-slate-300 hover:bg-slate-50 text-slate-600 font-bold cursor-pointer">リセット</button>
+          </div>
+        </div>
+
+        <!-- White 4:3 Stage -->
+        <div class="relative w-full aspect-[4/3] bg-white rounded-lg border-2 border-slate-300 shadow-sm overflow-hidden" id="scratchStage">
+          <!-- Variable Monitor Badge (like real Scratch!) -->
+          <div class="absolute top-2 left-2 z-20 flex items-center bg-[#e5f0ff] border border-[#c3d9f5] rounded px-1.5 py-0.5 text-[11px] font-bold text-[#575e75] shadow-sm pointer-events-none">
+            <span class="mr-1.5">変数</span>
+            <span id="scratchVarVal" class="bg-[#FF8C1A] text-white px-2 rounded min-w-[24px] text-center">0</span>
+          </div>
+
+          <!-- Pen Canvas -->
+          <canvas id="scratchPenCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+          <!-- Speech Bubble -->
+          <div id="spriteBubble" class="sc-bubble hidden"></div>
+
+          <!-- Authentic Scratch-style Orange Cat Sprite SVG -->
+          <div id="spriteEl" class="absolute z-10 w-[82px] h-[90px] -ml-[41px] -mt-[45px] flex items-center justify-center transition-transform duration-150 pointer-events-none" style="left:50%; top:50%;">
+            <svg viewBox="0 0 110 120" class="w-full h-full drop-shadow">
+              <!-- Tail -->
+              <path d="M36 86 C15 92, 8 74, 18 65 C24 60, 26 70, 22 76 C20 80, 28 82, 38 78" fill="#FFAB19" stroke="#231f20" stroke-width="2.5" stroke-linejoin="round"/>
+              <!-- Back Leg -->
+              <path d="M40 88 L38 106 L52 108 L52 102 L46 100 L48 88" fill="#FFAB19" stroke="#231f20" stroke-width="2.4" stroke-linejoin="round"/>
+              <!-- Front Leg -->
+              <path d="M60 88 L64 106 L78 104 L76 98 L70 99 L66 86" fill="#FFAB19" stroke="#231f20" stroke-width="2.4" stroke-linejoin="round"/>
+              <!-- Body -->
+              <ellipse cx="53" cy="76" rx="18" ry="16" fill="#FFAB19" stroke="#231f20" stroke-width="2.5"/>
+              <ellipse cx="55" cy="77" rx="10" ry="10" fill="#ffffff"/>
+              <!-- Arms -->
+              <path d="M40 66 L28 74 L32 80 L43 73" fill="#FFAB19" stroke="#231f20" stroke-width="2.3" stroke-linejoin="round"/>
+              <path d="M68 65 L82 68 L80 75 L66 72" fill="#FFAB19" stroke="#231f20" stroke-width="2.3" stroke-linejoin="round"/>
+              <!-- Ears -->
+              <polygon points="33,33 37,10 53,24" fill="#FFAB19" stroke="#231f20" stroke-width="2.5" stroke-linejoin="round"/>
+              <polygon points="39,28 41,17 48,25" fill="#ffb8b8"/>
+              <polygon points="75,30 82,11 63,21" fill="#FFAB19" stroke="#231f20" stroke-width="2.5" stroke-linejoin="round"/>
+              <polygon points="72,26 76,17 67,23" fill="#ffb8b8"/>
+              <!-- Head -->
+              <ellipse cx="56" cy="44" rx="28" ry="23" fill="#FFAB19" stroke="#231f20" stroke-width="2.5"/>
+              <!-- White cheeks -->
+              <path d="M30 47 Q40 42 56 49 Q71 42 82 47 Q80 65 56 66 Q32 65 30 47 Z" fill="#ffffff" stroke="#231f20" stroke-width="1.2"/>
+              <!-- Eyes -->
+              <ellipse cx="47" cy="40" rx="6.5" ry="8" fill="#ffffff" stroke="#231f20" stroke-width="2"/>
+              <ellipse cx="49" cy="41" rx="3" ry="3.8" fill="#231f20"/>
+              <ellipse cx="67" cy="40" rx="6.5" ry="8" fill="#ffffff" stroke="#231f20" stroke-width="2"/>
+              <ellipse cx="69" cy="41" rx="3" ry="3.8" fill="#231f20"/>
+              <!-- Nose -->
+              <polygon points="58,46 53,51 62,51" fill="#231f20"/>
+              <!-- Smile -->
+              <path d="M47,55 Q58,64 68,54" fill="none" stroke="#231f20" stroke-width="2.2" stroke-linecap="round"/>
+              <!-- Whiskers -->
+              <line x1="16" y1="45" x2="34" y2="48" stroke="#231f20" stroke-width="2"/>
+              <line x1="15" y1="53" x2="33" y2="52" stroke="#231f20" stroke-width="2"/>
+              <line x1="94" y1="45" x2="77" y2="48" stroke="#231f20" stroke-width="2"/>
+              <line x1="95" y1="53" x2="78" y2="52" stroke="#231f20" stroke-width="2"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Authentic Scratch 3.0 Sprite Inspector Pane -->
+        <div class="bg-white rounded-lg border border-slate-300 p-2.5 shadow-sm text-xs text-[#575e75] flex flex-col gap-2">
+          <div class="grid grid-cols-3 gap-2 items-center">
+            <label class="flex items-center gap-1 col-span-1">
+              <span class="font-bold text-[11px] whitespace-nowrap">スプライト</span>
+              <input type="text" value="スプライト1" readonly class="w-full px-1.5 py-0.5 rounded-full border border-slate-300 bg-slate-50 text-[11px] font-bold text-center outline-none" />
+            </label>
+            <label class="flex items-center justify-end gap-1">
+              <span class="font-bold text-[11px]">x</span>
+              <span id="spX" class="w-12 px-1.5 py-0.5 rounded-full border border-slate-300 bg-white text-[11px] font-bold text-center">0</span>
+            </label>
+            <label class="flex items-center justify-end gap-1">
+              <span class="font-bold text-[11px]">y</span>
+              <span id="spY" class="w-12 px-1.5 py-0.5 rounded-full border border-slate-300 bg-white text-[11px] font-bold text-center">0</span>
+            </label>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-[11px]">表示</span>
+              <button type="button" id="btnToggleVisible" class="px-2 py-0.5 rounded-full border border-[#4C97FF] bg-[#e5f0ff] text-[#4C97FF] text-[10px] font-bold cursor-pointer">表示中</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-[11px]">大きさ</span>
+              <input type="number" id="spSizeInput" value="100" min="30" max="200" class="w-14 px-1.5 py-0.5 rounded-full border border-slate-300 text-[11px] font-bold text-center outline-none focus:border-[#4C97FF]" />
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-[11px]">向き</span>
+              <span id="spDir" class="w-12 px-1.5 py-0.5 rounded-full border border-slate-300 bg-white text-[11px] font-bold text-center">90</span>
+            </div>
+          </div>
+          <!-- Sprite & Backdrop Cards -->
+          <div class="flex items-center gap-2 pt-1 border-t border-slate-100">
+            <div class="w-16 h-16 rounded-lg border-2 border-[#4C97FF] bg-[#e5f0ff] flex flex-col items-center justify-center p-1 relative">
+              <div class="text-xl leading-none">🐱</div>
+              <div class="text-[9px] font-bold text-[#4C97FF] mt-1">スプライト1</div>
+            </div>
+            <div class="w-16 h-16 rounded-lg border border-slate-300 bg-slate-50 flex flex-col items-center justify-center p-1 ml-auto">
+              <div class="w-10 h-7 bg-white border border-slate-300 rounded-sm"></div>
+              <div class="text-[9px] font-bold text-slate-500 mt-1">背景 1</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 2. CODE EDITOR PANEL (Python / Web / Java) -->
+    <!-- ========================================== -->
+    <section id="panelCode" class="hidden-panel flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+      <div class="flex-1 min-h-0 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-800">
+        <div id="fileTabs" class="flex items-center gap-1 px-2 pt-1.5 bg-slate-900 border-b border-slate-800 shrink-0 overflow-x-auto"></div>
+        <div class="editor-wrap flex-1">
+          <div id="lineGutter" class="line-gutter mono">1</div>
+          <textarea id="codeEditor" class="code-textarea mono" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+        </div>
+        <div class="px-3 py-1 bg-slate-900 border-t border-slate-800 text-[11px] text-slate-400 flex items-center justify-between shrink-0">
+          <span id="editorFileInfo">main.py</span>
+          <span id="editorCursorInfo">行 1, 列 1</span>
+        </div>
+      </div>
+
+      <div class="lg:w-[46%] xl:w-[48%] min-h-[220px] flex flex-col bg-slate-900 shrink-0">
+        <div class="px-3 py-1.5 border-b border-slate-800 flex items-center justify-between bg-slate-900 shrink-0">
+          <div class="flex items-center gap-2">
+            <span id="outputTitle" class="text-xs font-bold text-slate-200">出力コンソール</span>
+            <label id="autoRunWrap" class="hidden items-center gap-1 text-[11px] text-slate-400 cursor-pointer">
+              <input type="checkbox" id="chkAutoRun" checked class="accent-indigo-500" />
+              <span>自動更新</span>
+            </label>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="btnDownloadCurrent" class="text-[11px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">⬇ ソース保存</button>
+            <button type="button" id="btnClearConsole" class="text-[11px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer">クリア</button>
+          </div>
+        </div>
+
+        <div id="webPreviewWrap" class="hidden flex-1 min-h-[160px] bg-white relative">
+          <iframe id="webPreviewFrame" title="ライブプレビュー" sandbox="allow-scripts allow-modals allow-forms" class="w-full h-full border-0 bg-white"></iframe>
+        </div>
+
+        <div id="consoleWrap" class="flex-1 min-h-[120px] max-h-full bg-[#090e1a] p-3 overflow-y-auto mono text-xs leading-relaxed">
+          <div id="consoleOutput" class="space-y-1 whitespace-pre-wrap break-words text-slate-200"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ======================= -->
+  <!-- REAL APP BUILD MODAL    -->
+  <!-- ======================= -->
+  <div id="buildModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-indigo-600/20 text-indigo-400 border border-indigo-500/30 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-white">本物の実行可能アプリにビルド</h2>
+            <p class="text-[11px] text-slate-400">実行エンジンごと内蔵して、そのまま動くアプリファイルを直接出力します</p>
+          </div>
+        </div>
+        <button type="button" id="btnCloseBuild" class="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-300 mb-1">アプリ名</label>
+            <input type="text" id="buildAppName" value="MyAwesomeApp" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">アイコン絵文字</label>
+            <select id="buildAppIcon" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white outline-none focus:border-indigo-500">
+              <option value="🐱">🐱 ネコ</option>
+              <option value="🚀">🚀 ロケット</option>
+              <option value="🎮">🎮 ゲーム</option>
+              <option value="⚡">⚡ ライトニング</option>
+              <option value="🐍">🐍 パイソン</option>
+              <option value="☕">☕ コーヒー</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-2">出力する実行アプリ形式</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button type="button" data-target="html" class="build-target-btn p-3 rounded-xl border text-left transition cursor-pointer bg-indigo-600/20 border-indigo-500">
+              <div class="text-sm font-bold text-white mb-0.5">📱 完全単体アプリ (.html)</div>
+              <div class="text-[11px] text-slate-300">PC・スマホ対応。実行エンジン内蔵で、ダブルクリックするだけでそのまま動きます</div>
+            </button>
+            <button type="button" data-target="hta" class="build-target-btn p-3 rounded-xl border text-left transition cursor-pointer bg-slate-950 border-slate-700 hover:border-slate-500">
+              <div class="text-sm font-bold text-white mb-0.5">🪟 Windowsアプリ (.hta)</div>
+              <div class="text-[11px] text-slate-400">Windows標準の独立ウィンドウアプリ。ブラウザ枠なしでそのまま起動できます</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-slate-300">ビルドログ</span>
+            <span id="buildStatusBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">準備完了</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-2">
+            <div id="buildProgressBar" class="h-full bg-indigo-500 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <div id="buildLogArea" class="mono text-[11px] text-slate-300 space-y-1 max-h-32 overflow-y-auto whitespace-pre-wrap">
+「ビルドを実行」を押すと、実行エンジンを組み込んだ本物のアプリファイルを生成します。
+          </div>
+        </div>
+
+        <div id="buildSuccessBox" class="hidden p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div class="text-xs text-emerald-200">
+            <b class="text-emerald-300">✅ アプリ化完了！</b> そのまま実行できるファイルを出力しました。
+          </div>
+          <div class="flex items-center gap-2 shrink-0 flex-wrap">
+            <button type="button" id="btnDownloadBuiltApp" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold cursor-pointer">
+              ⬇ アプリを保存
+            </button>
+            <button type="button" id="btnPreviewBuiltApp" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold cursor-pointer">
+              ▶ アプリを起動
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 border-t border-slate-800 bg-slate-900/90 flex items-center justify-end gap-2">
+        <button type="button" id="btnCancelBuild" class="px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold cursor-pointer">閉じる</button>
+        <button type="button" id="btnStartBuild" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow cursor-pointer flex items-center gap-1.5">
+          <span>⚙ ビルドを実行</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BUILT APP LIVE LAUNCH MODAL -->
+  <div id="previewAppModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-4xl h-[84vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-2.5 border-b border-slate-800 flex items-center justify-between bg-slate-950">
+        <div class="flex items-center gap-2 text-xs font-bold text-white">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <span id="previewAppTitle" class="ml-2">Built App</span>
+        </div>
+        <button type="button" id="btnClosePreviewApp" class="text-slate-400 hover:text-white px-2 py-0.5 rounded hover:bg-slate-800 text-xs cursor-pointer">アプリを終了 ✕</button>
+      </div>
+      <iframe id="builtAppFrame" title="ビルド済みアプリ" sandbox="allow-scripts allow-modals allow-forms" class="flex-1 w-full bg-white border-0"></iframe>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // =========================================================================
+    // DATA & SAMPLES
+    // =========================================================================
+    const SCRATCH_CATEGORIES = [
+      { id: 'motion',   name: '動き',         color: '#4C97FF' },
+      { id: 'looks',    name: '見た目',       color: '#9966FF' },
+      { id: 'sound',    name: '音',           color: '#CF63CF' },
+      { id: 'events',   name: 'イベント',     color: '#FFBF00' },
+      { id: 'control',  name: '制御',         color: '#FFAB19' },
+      { id: 'sensing',  name: '調べる',       color: '#5CB1D6' },
+      { id: 'ops',      name: '演算',         color: '#59C059' },
+      { id: 'vars',     name: '変数',         color: '#FF8C1A' },
+      { id: 'myblocks', name: 'ブロック定義', color: '#FF6680' },
+      { id: 'pen',      name: 'ペン',         color: '#0FBD8C' }
+    ];
+
+    const SCRATCH_PALETTE_ITEMS = [
+      // 1. 動き (Motion)
+      { cat: 'motion', type: 'move',         label: '10 歩動かす',              cls: 'sc-motion', defaults: { steps: 50 } },
+      { cat: 'motion', type: 'turn_right',   label: '↻ 15 度回す',              cls: 'sc-motion', defaults: { deg: 90 } },
+      { cat: 'motion', type: 'turn_left',    label: '↺ 15 度回す',              cls: 'sc-motion', defaults: { deg: 90 } },
+      { cat: 'motion', type: 'goto_random',  label: 'どこかへ行く',             cls: 'sc-motion', defaults: {} },
+      { cat: 'motion', type: 'goto_xy',      label: 'x: 0 y: 0 へ行く',         cls: 'sc-motion', defaults: { x: 0, y: 0 } },
+      { cat: 'motion', type: 'glide_xy',     label: '1秒で x:0 y:0 へ行く',     cls: 'sc-motion', defaults: { secs: 0.6, x: 80, y: 40 } },
+      { cat: 'motion', type: 'point_dir',    label: '90 度に向ける',            cls: 'sc-motion', defaults: { deg: 90 } },
+      { cat: 'motion', type: 'change_x',     label: 'x座標を 10 ずつ変える',    cls: 'sc-motion', defaults: { val: 20 } },
+      { cat: 'motion', type: 'set_x',        label: 'x座標を 0 にする',         cls: 'sc-motion', defaults: { val: 0 } },
+      { cat: 'motion', type: 'change_y',     label: 'y座標を 10 ずつ変える',    cls: 'sc-motion', defaults: { val: 20 } },
+      { cat: 'motion', type: 'set_y',        label: 'y座標を 0 にする',         cls: 'sc-motion', defaults: { val: 0 } },
+      { cat: 'motion', type: 'if_on_edge',   label: 'もし端に着いたら、跳ね返る', cls: 'sc-motion', defaults: {} },
+      { cat: 'motion', type: 'x_pos_rep',    label: 'x座標',                    cls: 'sc-motion sc-reporter', defaults: {} },
+      { cat: 'motion', type: 'y_pos_rep',    label: 'y座標',                    cls: 'sc-motion sc-reporter', defaults: {} },
+      { cat: 'motion', type: 'dir_rep',      label: '向き',                     cls: 'sc-motion sc-reporter', defaults: {} },
+
+      // 2. 見た目 (Looks)
+      { cat: 'looks', type: 'say',           label: 'こんにちは！と 2 秒言う',    cls: 'sc-looks', defaults: { text: 'こんにちは！', secs: 1.5 } },
+      { cat: 'looks', type: 'say_forever',   label: 'こんにちは！と言う',         cls: 'sc-looks', defaults: { text: 'やっほー！' } },
+      { cat: 'looks', type: 'think',         label: 'うーん…と 2 秒考える',       cls: 'sc-looks', defaults: { text: 'うーん…', secs: 1.5 } },
+      { cat: 'looks', type: 'show_sprite',   label: '表示する',                   cls: 'sc-looks', defaults: {} },
+      { cat: 'looks', type: 'hide_sprite',   label: '隠す',                       cls: 'sc-looks', defaults: {} },
+      { cat: 'looks', type: 'change_size',   label: '大きさを 10 ずつ変える',     cls: 'sc-looks', defaults: { val: 15 } },
+      { cat: 'looks', type: 'set_size',      label: '大きさを 100 % にする',      cls: 'sc-looks', defaults: { val: 100 } },
+      { cat: 'looks', type: 'change_color',  label: '色の効果を 25 ずつ変える',   cls: 'sc-looks', defaults: { val: 45 } },
+      { cat: 'looks', type: 'clear_effects', label: '画像効果をなくす',           cls: 'sc-looks', defaults: {} },
+
+      // 3. 音 (Sound)
+      { cat: 'sound', type: 'sound',         label: '♪ 523 Hz の音を鳴らす',      cls: 'sc-sound', defaults: { note: 523 } },
+      { cat: 'sound', type: 'stop_sounds',   label: 'すべての音を止める',         cls: 'sc-sound', defaults: {} },
+      { cat: 'sound', type: 'change_vol',    label: '音量を -10 ずつ変える',      cls: 'sc-sound', defaults: { val: -10 } },
+      { cat: 'sound', type: 'set_vol',       label: '音量を 100 % にする',        cls: 'sc-sound', defaults: { val: 100 } },
+
+      // 4. イベント (Events)
+      { cat: 'events', type: 'flag',          label: '🚩 が押されたとき',          cls: 'sc-events sc-hat', defaults: {} },
+      { cat: 'events', type: 'key_press',     label: 'スペース キーが押されたとき', cls: 'sc-events sc-hat', defaults: { key: 'スペース' } },
+      { cat: 'events', type: 'sprite_click',  label: 'このスプライトが押されたとき', cls: 'sc-events sc-hat', defaults: {} },
+      { cat: 'events', type: 'when_msg',      label: 'メッセージ1 を受け取ったとき', cls: 'sc-events sc-hat', defaults: { msg: 'メッセージ1' } },
+      { cat: 'events', type: 'broadcast',     label: 'メッセージ1 を送る',         cls: 'sc-events', defaults: { msg: 'メッセージ1' } },
+
+      // 5. 制御 (Control)
+      { cat: 'control', type: 'wait',         label: '1 秒待つ',                   cls: 'sc-control', defaults: { secs: 0.5 } },
+      { cat: 'control', type: 'repeat',       label: '10 回繰り返す [C枠]',       cls: 'sc-control', defaults: { times: 4 } },
+      { cat: 'control', type: 'forever',      label: 'ずっと [C枠]',               cls: 'sc-control', defaults: {} },
+      { cat: 'control', type: 'end_repeat',   label: '繰り返し終了',               cls: 'sc-control', defaults: {} },
+      { cat: 'control', type: 'stop_all',     label: 'すべてを止める',             cls: 'sc-control', defaults: {} },
+
+      // 6. 調べる (Sensing)
+      { cat: 'sensing', type: 'ask_wait',     label: 'あなたの名前は何？と聞いて待つ', cls: 'sc-sensing', defaults: { q: 'あなたの名前は何？' } },
+      { cat: 'sensing', type: 'answer_rep',   label: '答え',                       cls: 'sc-sensing sc-reporter', defaults: {} },
+      { cat: 'sensing', type: 'mouse_x_rep',  label: 'マウスのx座標',              cls: 'sc-sensing sc-reporter', defaults: {} },
+      { cat: 'sensing', type: 'mouse_y_rep',  label: 'マウスのy座標',              cls: 'sc-sensing sc-reporter', defaults: {} },
+      { cat: 'sensing', type: 'timer_rep',    label: 'タイマー',                   cls: 'sc-sensing sc-reporter', defaults: {} },
+      { cat: 'sensing', type: 'reset_timer',  label: 'タイマーをリセット',         cls: 'sc-sensing', defaults: {} },
+
+      // 7. 演算 (Operators)
+      { cat: 'ops', type: 'op_add',           label: '( ) + ( )',                  cls: 'sc-ops sc-reporter', defaults: { a: 1, b: 2 } },
+      { cat: 'ops', type: 'op_sub',           label: '( ) - ( )',                  cls: 'sc-ops sc-reporter', defaults: { a: 5, b: 2 } },
+      { cat: 'ops', type: 'op_mul',           label: '( ) × ( )',                  cls: 'sc-ops sc-reporter', defaults: { a: 3, b: 4 } },
+      { cat: 'ops', type: 'op_div',           label: '( ) ÷ ( )',                  cls: 'sc-ops sc-reporter', defaults: { a: 8, b: 2 } },
+      { cat: 'ops', type: 'op_random',        label: '1 から 10 までの乱数',       cls: 'sc-ops sc-reporter', defaults: { min: 1, max: 10 } },
+      { cat: 'ops', type: 'op_gt',            label: '( ) > ( )',                  cls: 'sc-ops sc-reporter', defaults: { a: 10, b: 5 } },
+      { cat: 'ops', type: 'op_eq',            label: '( ) = ( )',                  cls: 'sc-ops sc-reporter', defaults: { a: 5, b: 5 } },
+      { cat: 'ops', type: 'op_join',          label: 'りんご と バナナ',           cls: 'sc-ops sc-reporter', defaults: { a: 'りんご', b: 'バナナ' } },
+
+      // 8. 変数 (Variables)
+      { cat: 'vars', type: 'set_var',         label: '変数を 0 にする',            cls: 'sc-vars', defaults: { val: 0 } },
+      { cat: 'vars', type: 'change_var',      label: '変数を 1 ずつ変える',        cls: 'sc-vars', defaults: { val: 10 } },
+      { cat: 'vars', type: 'show_var',        label: '変数を表示する',             cls: 'sc-vars', defaults: {} },
+      { cat: 'vars', type: 'hide_var',        label: '変数を隠す',                 cls: 'sc-vars', defaults: {} },
+      { cat: 'vars', type: 'var_rep',         label: '変数',                       cls: 'sc-vars sc-reporter', defaults: {} },
+
+      // 9. ブロック定義 (My Blocks)
+      { cat: 'myblocks', type: 'def_custom',  label: '定義 カスタムブロック',       cls: 'sc-myblocks sc-hat', defaults: { name: 'ジャンプする' } },
+      { cat: 'myblocks', type: 'call_custom', label: 'カスタムブロック',           cls: 'sc-myblocks', defaults: { name: 'ジャンプする' } },
+
+      // 10. ペン拡張機能 (Pen)
+      { cat: 'pen', type: 'pen_erase',        label: '全部消す',                   cls: 'sc-pen', defaults: {} },
+      { cat: 'pen', type: 'pen_stamp',        label: 'スタンプ',                   cls: 'sc-pen', defaults: {} },
+      { cat: 'pen', type: 'pen_down',         label: 'ペンを下ろす',               cls: 'sc-pen', defaults: {} },
+      { cat: 'pen', type: 'pen_up',           label: 'ペンを上げる',               cls: 'sc-pen', defaults: {} },
+      { cat: 'pen', type: 'pen_color',        label: 'ペンの色を #4C97FF にする',  cls: 'sc-pen', defaults: { color: '#4C97FF' } },
+      { cat: 'pen', type: 'pen_size',         label: 'ペンの太さを 3 にする',      cls: 'sc-pen', defaults: { val: 3 } }
+    ];
+
+    const SAMPLES = {
+      scratch: [
+        {
+          id: 'walk',
+          name: 'おさんぽ四角形',
+          blocks: [
+            { type: 'flag' },
+            { type: 'say', text: 'こんにちは！歩くよ！', secs: 1.4 },
+            { type: 'pen_down' },
+            { type: 'repeat', times: 4 },
+            { type: 'move', steps: 75 },
+            { type: 'turn_right', deg: 90 },
+            { type: 'end_repeat' },
+            { type: 'pen_up' },
+            { type: 'change_var', val: 10 },
+            { type: 'say', text: '四角形ができたよ！', secs: 2 },
+            { type: 'sound', note: 523 }
+          ]
+        },
+        {
+          id: 'star',
+          name: '星えがき＆音',
+          blocks: [
+            { type: 'flag' },
+            { type: 'say', text: '星をかくよ！', secs: 1 },
+            { type: 'pen_down' },
+            { type: 'repeat', times: 5 },
+            { type: 'move', steps: 95 },
+            { type: 'turn_right', deg: 144 },
+            { type: 'sound', note: 659 },
+            { type: 'end_repeat' },
+            { type: 'pen_up' },
+            { type: 'change_var', val: 50 },
+            { type: 'say', text: '完成！', secs: 2 }
+          ]
+        }
+      ],
+      python: [
+        {
+          id: 'hello',
+          name: 'あいさつ & 計算',
+          code: `# Python プログラム (ブラウザ内で即実行)
+name = "クリエイター"
+print(f"こんにちは、{name}さん！")
+
+total = 0
+for i in range(1, 11):
+    total = total + i
+    if i % 2 == 0:
+        print(f"偶数発見: {i}")
+
+print(f"1〜10の合計 = {total}")
+
+def greet(lang):
+    return f"{lang} も動くコードエディタ！"
+
+print(greet("Python"))`
+        },
+        {
+          id: 'fizzbuzz',
+          name: 'FizzBuzz 問題',
+          code: `for n in range(1, 16):
+    if n % 15 == 0:
+        print("FizzBuzz")
+    elif n % 3 == 0:
+        print("Fizz")
+    elif n % 5 == 0:
+        print("Buzz")
+    else:
+        print(n)`
+        },
+        {
+          id: 'fib',
+          name: 'フィボナッチ数列',
+          code: `a = 0
+b = 1
+result = []
+for i in range(10):
+    result.append(a)
+    temp = a + b
+    a = b
+    b = temp
+
+print("フィボナッチ数列:", result)`
+        }
+      ],
+      web: [
+        {
+          id: 'counter',
+          name: 'カウンターアプリ',
+          html: `<div class="app">
+  <h1>✨ カウンターアプリ</h1>
+  <p class="subtitle">HTML / CSS / JS で作られたアプリ</p>
+  <div id="count" class="display">0</div>
+  <div class="buttons">
+    <button id="minus">－1</button>
+    <button id="reset" class="ghost">リセット</button>
+    <button id="plus">＋1</button>
+  </div>
+</div>`,
+          css: `body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: system-ui, sans-serif;
+  background: linear-gradient(135deg, #4f46e5, #06b6d4);
+  color: #fff;
+}
+.app {
+  background: rgba(15, 23, 42, 0.85);
+  padding: 2rem 2.5rem;
+  border-radius: 20px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+}
+h1 { margin: 0 0 0.25rem; font-size: 1.5rem; }
+.subtitle { margin: 0 0 1.25rem; color: #cbd5e1; font-size: 0.9rem; }
+.display { font-size: 4rem; font-weight: 800; margin: 0.5rem 0 1.5rem; color: #38bdf8; }
+.buttons { display: flex; gap: 0.6rem; justify-content: center; }
+button {
+  padding: 0.7rem 1.2rem;
+  border: none;
+  border-radius: 10px;
+  background: #6366f1;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+button:hover { opacity: 0.9; transform: translateY(-1px); }
+button.ghost { background: #334155; }`,
+          js: `let count = 0;
+const display = document.getElementById('count');
+
+function update() {
+  display.textContent = count;
+  console.log('現在のカウント:', count);
+}
+
+document.getElementById('plus').addEventListener('click', () => { count++; update(); });
+document.getElementById('minus').addEventListener('click', () => { count--; update(); });
+document.getElementById('reset').addEventListener('click', () => { count = 0; update(); });
+
+console.log('アプリを起動しました！');`
+        },
+        {
+          id: 'clock',
+          name: 'デジタル時計',
+          html: `<div class="clock-card">
+  <div class="label">CURRENT TIME</div>
+  <div id="time">--:--:--</div>
+  <div id="date">----/--/--</div>
+</div>`,
+          css: `body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: system-ui, monospace;
+}
+.clock-card {
+  padding: 2.5rem 3rem;
+  border-radius: 24px;
+  background: #1e293b;
+  border: 1px solid #334155;
+  text-align: center;
+  box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+}
+.label { font-size: 0.75rem; letter-spacing: 0.2em; color: #38bdf8; margin-bottom: 0.75rem; }
+#time { font-size: 3.2rem; font-weight: 800; color: #f8fafc; }
+#date { margin-top: 0.5rem; font-size: 1rem; color: #94a3b8; }`,
+          js: `function tick() {
+  const now = new Date();
+  document.getElementById('time').textContent = now.toLocaleTimeString('ja-JP');
+  document.getElementById('date').textContent = now.toLocaleDateString('ja-JP');
+}
+tick();
+setInterval(tick, 1000);
+console.log('デジタル時計を開始しました');`
+        }
+      ],
+      java: [
+        {
+          id: 'hello_java',
+          name: 'Hello Java & ループ',
+          code: `public class Main {
+    public static void main(String[] args) {
+        String name = "Java開発者";
+        System.out.println("こんにちは、" + name + "！");
+
+        int sum = 0;
+        for (int i = 1; i <= 5; i++) {
+            sum += i;
+            System.out.println("i = " + i + " のときの合計: " + sum);
+        }
+
+        if (sum == 15) {
+            System.out.println("計算成功！合計は " + sum + " です。");
+        }
+    }
+}`
+        },
+        {
+          id: 'java_method',
+          name: 'メソッドと平方数',
+          code: `public class Main {
+    public static int square(int x) {
+        return x * x;
+    }
+
+    public static void main(String[] args) {
+        System.out.println("=== 平方数リスト ===");
+        for (int i = 1; i <= 6; i++) {
+            int val = square(i);
+            System.out.println(i + " の2乗 = " + val);
+        }
+    }
+}`
+        }
+      ]
+    };
+
+    const state = {
+      mode: 'scratch',
+      activeWebFile: 'html',
+      activeScratchCat: 'motion',
+      fontSize: 13,
+      scratchBlocks: JSON.parse(JSON.stringify(SAMPLES.scratch[0].blocks)),
+      pythonCode: SAMPLES.python[0].code,
+      webCode: { html: SAMPLES.web[0].html, css: SAMPLES.web[0].css, js: SAMPLES.web[0].js },
+      javaCode: SAMPLES.java[0].code,
+      scratchRunning: false,
+      scratchStopFlag: false,
+      sprite: { x: 0, y: 0, dir: 90, size: 100, visible: true, penDown: false, penColor: '#4C97FF', penSize: 3, score: 0, colorEffect: 0, volume: 100, answer: '', showVar: true, timerStart: Date.now() },
+      buildTarget: 'html',
+      lastBuiltContent: '',
+      lastBuiltFilename: 'app.html',
+      autoRunTimer: null
+    };
+
+    try {
+      const saved = localStorage.getItem('multicode_studio_v2');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed.pythonCode) state.pythonCode = parsed.pythonCode;
+        if (parsed.javaCode) state.javaCode = parsed.javaCode;
+        if (parsed.webCode && parsed.webCode.html !== undefined) state.webCode = parsed.webCode;
+        if (Array.isArray(parsed.scratchBlocks) && parsed.scratchBlocks.length) state.scratchBlocks = parsed.scratchBlocks;
+      }
+    } catch (_) {}
+
+    // =========================================================================
+    // DOM REFS
+    // =========================================================================
+    const el = {
+      modeTabs: document.querySelectorAll('.mode-tab'),
+      panelScratch: document.getElementById('panelScratch'),
+      panelCode: document.getElementById('panelCode'),
+      sampleSelect: document.getElementById('sampleSelect'),
+      runtimeBadge: document.getElementById('runtimeBadge'),
+      fileTabs: document.getElementById('fileTabs'),
+      codeEditor: document.getElementById('codeEditor'),
+      lineGutter: document.getElementById('lineGutter'),
+      editorFileInfo: document.getElementById('editorFileInfo'),
+      editorCursorInfo: document.getElementById('editorCursorInfo'),
+      outputTitle: document.getElementById('outputTitle'),
+      autoRunWrap: document.getElementById('autoRunWrap'),
+      chkAutoRun: document.getElementById('chkAutoRun'),
+      webPreviewWrap: document.getElementById('webPreviewWrap'),
+      webPreviewFrame: document.getElementById('webPreviewFrame'),
+      consoleWrap: document.getElementById('consoleWrap'),
+      consoleOutput: document.getElementById('consoleOutput'),
+      scCategoryRail: document.getElementById('scCategoryRail'),
+      scPaletteHeading: document.getElementById('scPaletteHeading'),
+      scratchPalette: document.getElementById('scratchPalette'),
+      scratchScriptArea: document.getElementById('scratchScriptArea'),
+      scratchStage: document.getElementById('scratchStage'),
+      scratchPenCanvas: document.getElementById('scratchPenCanvas'),
+      spriteEl: document.getElementById('spriteEl'),
+      spriteBubble: document.getElementById('spriteBubble'),
+      spX: document.getElementById('spX'),
+      spY: document.getElementById('spY'),
+      spDir: document.getElementById('spDir'),
+      spSizeInput: document.getElementById('spSizeInput'),
+      btnToggleVisible: document.getElementById('btnToggleVisible'),
+      scratchVarVal: document.getElementById('scratchVarVal'),
+      scratchStatus: document.getElementById('scratchStatus'),
+      buildModal: document.getElementById('buildModal'),
+      buildAppName: document.getElementById('buildAppName'),
+      buildAppIcon: document.getElementById('buildAppIcon'),
+      buildLogArea: document.getElementById('buildLogArea'),
+      buildProgressBar: document.getElementById('buildProgressBar'),
+      buildStatusBadge: document.getElementById('buildStatusBadge'),
+      buildSuccessBox: document.getElementById('buildSuccessBox'),
+      previewAppModal: document.getElementById('previewAppModal'),
+      previewAppTitle: document.getElementById('previewAppTitle'),
+      builtAppFrame: document.getElementById('builtAppFrame'),
+      toastContainer: document.getElementById('toastContainer')
+    };
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function showToast(msg, type = 'info') {
+      const div = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-800 border-slate-600 text-slate-100',
+        success: 'bg-emerald-900/95 border-emerald-500 text-emerald-100',
+        error: 'bg-rose-900/95 border-rose-500 text-rose-100'
+      };
+      div.className = `toast-item px-3.5 py-2 rounded-xl border shadow-xl text-xs font-semibold ${colors[type] || colors.info}`;
+      div.textContent = msg;
+      el.toastContainer.appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        div.style.transition = 'opacity 0.25s';
+        setTimeout(() => div.remove(), 260);
+      }, 2400);
+    }
+
+    function logConsole(text, level = 'log') {
+      const line = document.createElement('div');
+      const colors = {
+        log: 'text-slate-100',
+        info: 'text-cyan-300',
+        warn: 'text-amber-300',
+        error: 'text-rose-400',
+        sys: 'text-slate-400'
+      };
+      line.className = colors[level] || colors.log;
+      line.textContent = text;
+      el.consoleOutput.appendChild(line);
+      el.consoleWrap.scrollTop = el.consoleWrap.scrollHeight;
+    }
+
+    function clearConsole() { el.consoleOutput.innerHTML = ''; }
+
+    function updateLineNumbers() {
+      const lines = (el.codeEditor.value || '').split('\n').length;
+      const arr = [];
+      for (let i = 1; i <= Math.max(1, lines); i++) arr.push(i);
+      el.lineGutter.innerHTML = arr.join('<br>');
+      el.lineGutter.style.fontSize = state.fontSize + 'px';
+      el.codeEditor.style.fontSize = state.fontSize + 'px';
+      updateCursorInfo();
+    }
+
+    function updateCursorInfo() {
+      const pos = el.codeEditor.selectionStart || 0;
+      const before = el.codeEditor.value.slice(0, pos).split('\n');
+      el.editorCursorInfo.textContent = `行 ${before.length}, 列 ${before[before.length - 1].length + 1}`;
+    }
+
+    function downloadTextFile(filename, content, mime = 'text/plain;charset=utf-8') {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 200);
+    }
+
+    let audioCtx = null;
+    function playTone(freq = 523, duration = 0.2) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = Math.max(120, Math.min(2000, Number(freq) || 523));
+        gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    // =========================================================================
+    // MODE & CODE EDITOR
+    // =========================================================================
+    function setMode(mode) {
+      state.mode = mode;
+      el.modeTabs.forEach(btn => {
+        const active = btn.dataset.mode === mode;
+        btn.className = `mode-tab px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition cursor-pointer ${
+          active ? 'bg-indigo-600 text-white shadow' : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/80'
+        }`;
+      });
+
+      const list = SAMPLES[mode] || [];
+      el.sampleSelect.innerHTML = list.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+
+      if (mode === 'scratch') {
+        el.panelScratch.classList.remove('hidden-panel');
+        el.panelCode.classList.add('hidden-panel');
+        el.runtimeBadge.textContent = 'Scratch 3.0 ビジュアル実行';
+        renderScratchCategories();
+        renderScratchPalette();
+        renderScratchBlocks();
+        resizePenCanvas();
+        updateSpriteUI();
+      } else {
+        el.panelScratch.classList.add('hidden-panel');
+        el.panelCode.classList.remove('hidden-panel');
+        renderFileTabs();
+        loadActiveCodeToEditor();
+
+        if (mode === 'web') {
+          el.runtimeBadge.textContent = 'HTML5 / CSS3 / ES6+ サンドボックス';
+          el.outputTitle.textContent = 'ライブプレビュー & コンソール';
+          el.autoRunWrap.classList.remove('hidden');
+          el.autoRunWrap.classList.add('flex');
+          el.webPreviewWrap.classList.remove('hidden');
+          el.consoleWrap.style.maxHeight = '160px';
+          runWebPreview();
+        } else {
+          el.autoRunWrap.classList.add('hidden');
+          el.autoRunWrap.classList.remove('flex');
+          el.webPreviewWrap.classList.add('hidden');
+          el.consoleWrap.style.maxHeight = 'none';
+          el.runtimeBadge.textContent = mode === 'python'
+            ? 'ブラウザ内 Python エンジン (即時実行)'
+            : 'ブラウザ内 Java エンジン (標準構文対応)';
+          el.outputTitle.textContent = mode === 'python'
+            ? 'Python 実行コンソール'
+            : 'Java コンパイル & 実行コンソール';
+          clearConsole();
+          logConsole(`「実行」ボタンまたは Ctrl+Enter で ${mode === 'python' ? 'Python' : 'Java'} を実行します。`, 'sys');
+        }
+      }
+    }
+
+    function renderFileTabs() {
+      if (state.mode === 'python') {
+        el.fileTabs.innerHTML = `<button type="button" class="px-3 py-1.5 text-xs font-semibold rounded-t-lg bg-slate-950 text-sky-300 border-t-2 border-sky-400">🐍 main.py</button>`;
+        el.editorFileInfo.textContent = 'main.py (Python 3)';
+      } else if (state.mode === 'java') {
+        el.fileTabs.innerHTML = `<button type="button" class="px-3 py-1.5 text-xs font-semibold rounded-t-lg bg-slate-950 text-amber-300 border-t-2 border-amber-400">☕ Main.java</button>`;
+        el.editorFileInfo.textContent = 'Main.java (Java)';
+      } else if (state.mode === 'web') {
+        const files = [
+          { key: 'html', label: 'index.html', icon: '🟧', color: 'border-orange-400 text-orange-300' },
+          { key: 'css',  label: 'style.css',  icon: '🟦', color: 'border-blue-400 text-blue-300' },
+          { key: 'js',   label: 'script.js',  icon: '🟨', color: 'border-yellow-400 text-yellow-300' }
+        ];
+        el.fileTabs.innerHTML = files.map(f => {
+          const active = state.activeWebFile === f.key;
+          return `<button type="button" data-webfile="${f.key}" class="web-file-tab px-3 py-1.5 text-xs font-semibold rounded-t-lg transition cursor-pointer ${
+            active ? `bg-slate-950 border-t-2 ${f.color}` : 'text-slate-400 hover:text-slate-200 border-t-2 border-transparent'
+          }">${f.icon} ${f.label}</button>`;
+        }).join('');
+        el.fileTabs.querySelectorAll('.web-file-tab').forEach(btn => {
+          btn.addEventListener('click', () => {
+            saveEditorToState();
+            state.activeWebFile = btn.dataset.webfile;
+            renderFileTabs();
+            loadActiveCodeToEditor();
+          });
+        });
+        const names = { html: 'index.html (HTML5)', css: 'style.css (CSS3)', js: 'script.js (JavaScript)' };
+        el.editorFileInfo.textContent = names[state.activeWebFile];
+      }
+    }
+
+    function loadActiveCodeToEditor() {
+      if (state.mode === 'python') el.codeEditor.value = state.pythonCode;
+      else if (state.mode === 'java') el.codeEditor.value = state.javaCode;
+      else if (state.mode === 'web') el.codeEditor.value = state.webCode[state.activeWebFile];
+      updateLineNumbers();
+    }
+
+    function saveEditorToState() {
+      if (state.mode === 'python') state.pythonCode = el.codeEditor.value;
+      else if (state.mode === 'java') state.javaCode = el.codeEditor.value;
+      else if (state.mode === 'web') state.webCode[state.activeWebFile] = el.codeEditor.value;
+    }
+
+    // =========================================================================
+    // AUTHENTIC SCRATCH 3.0 WORKSPACE
+    // =========================================================================
+    function renderScratchCategories() {
+      el.scCategoryRail.innerHTML = SCRATCH_CATEGORIES.map(c => `
+        <button type="button" data-cat="${c.id}" class="sc-cat-btn ${state.activeScratchCat === c.id ? 'active' : ''}">
+          <span class="sc-cat-dot" style="background:${c.color}"></span>
+          <span>${c.name}</span>
+        </button>
+      `).join('');
+      el.scCategoryRail.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeScratchCat = btn.dataset.cat;
+          renderScratchCategories();
+          renderScratchPalette();
+        });
+      });
+    }
+
+    function renderScratchPalette() {
+      const catInfo = SCRATCH_CATEGORIES.find(c => c.id === state.activeScratchCat) || SCRATCH_CATEGORIES[0];
+      el.scPaletteHeading.textContent = catInfo.name;
+      const items = SCRATCH_PALETTE_ITEMS.filter(p => p.cat === state.activeScratchCat);
+      el.scratchPalette.innerHTML = items.map(p => `
+        <button type="button" data-btype="${p.type}" class="sc-pal-item sc-block ${p.cls} text-left">
+          <span>${p.label}</span>
+        </button>
+      `).join('');
+      el.scratchPalette.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0 && e.pointerType === 'mouse') return;
+          startPointerDrag(e, { kind: 'palette', btype: btn.dataset.btype }, btn);
+        });
+      });
+    }
+
+    function renderBlockHtml(b, i) {
+      const esc = (v) => String(v ?? '').replace(/"/g, '&quot;');
+      let cls = 'sc-motion';
+      let inner = '';
+      switch (b.type) {
+        // Motion
+        case 'flag': cls = 'sc-events sc-hat'; inner = `<span class="text-base leading-none">🚩</span> が押されたとき`; break;
+        case 'key_press': cls = 'sc-events sc-hat'; inner = `<input data-idx="${i}" data-field="key" type="text" value="${esc(b.key)}" class="sc-input w-20" /> キーが押されたとき`; break;
+        case 'sprite_click': cls = 'sc-events sc-hat'; inner = `このスプライトが押されたとき`; break;
+        case 'when_msg': cls = 'sc-events sc-hat'; inner = `<input data-idx="${i}" data-field="msg" type="text" value="${esc(b.msg)}" class="sc-input w-24" /> を受け取ったとき`; break;
+        case 'broadcast': cls = 'sc-events'; inner = `<input data-idx="${i}" data-field="msg" type="text" value="${esc(b.msg)}" class="sc-input w-24" /> を送る`; break;
+        case 'move': cls = 'sc-motion'; inner = `<input data-idx="${i}" data-field="steps" type="number" value="${esc(b.steps)}" class="sc-input w-14" /> 歩動かす`; break;
+        case 'turn_right': cls = 'sc-motion'; inner = `↻ <input data-idx="${i}" data-field="deg" type="number" value="${esc(b.deg)}" class="sc-input w-14" /> 度回す`; break;
+        case 'turn_left': cls = 'sc-motion'; inner = `↺ <input data-idx="${i}" data-field="deg" type="number" value="${esc(b.deg)}" class="sc-input w-14" /> 度回す`; break;
+        case 'goto_random': cls = 'sc-motion'; inner = `どこかへ行く`; break;
+        case 'goto_xy': cls = 'sc-motion'; inner = `x: <input data-idx="${i}" data-field="x" type="number" value="${esc(b.x)}" class="sc-input w-14" /> y: <input data-idx="${i}" data-field="y" type="number" value="${esc(b.y)}" class="sc-input w-14" /> へ行く`; break;
+        case 'glide_xy': cls = 'sc-motion'; inner = `<input data-idx="${i}" data-field="secs" type="number" step="0.1" value="${esc(b.secs)}" class="sc-input w-12" /> 秒で x: <input data-idx="${i}" data-field="x" type="number" value="${esc(b.x)}" class="sc-input w-12" /> y: <input data-idx="${i}" data-field="y" type="number" value="${esc(b.y)}" class="sc-input w-12" /> へ行く`; break;
+        case 'point_dir': cls = 'sc-motion'; inner = `<input data-idx="${i}" data-field="deg" type="number" value="${esc(b.deg)}" class="sc-input w-14" /> 度に向ける`; break;
+        case 'change_x': cls = 'sc-motion'; inner = `x座標を <input data-idx="${i}" data-field="val" type="number" value="${esc(b.val)}" class="sc-input w-14" /> ずつ変える`; break;
+        case 'set_x': cls = 'sc-motion'; inner = `x座標を <input data-idx="${i}" data-field="val" type="number" value="${esc(b.val)}" class="sc-input w-14" /> にする`; break;
+        case 'change_y': cls = 'sc-motion'; inner = `y座標を <input data-idx="${i}" data-field="val" type="number" value="${esc(b.val)}" class="sc-input w-14" /> ずつ変える`; break;
+        case 'set_y': cls = 'sc-motion'; inner = `y座標を <input data-idx="${i}" data-field="val" type="number" value="${esc(b.val)}" class="sc-input w-14" /> にする`; break;
+        case 'if_on_edge': cls = 'sc-motion'; inner = `もし端に着いたら、跳ね返る`; break;
+        case 'x_pos_rep': cls = 'sc-motion sc-reporter'; inner = `x座標`; break;
+        case 'y_pos_rep': cls = 'sc-motion sc-reporter'; inner = `y座標`; break;
+        case 'dir_rep': cls = 'sc-motion sc-reporter'; inner = `向き`; break;
+
+        // Looks
+        case 'say': cls = 'sc-looks'; inner = `<input data-idx="${i}" data-field="text" type="text" value="${esc(b.text)}" class="sc-input w-32" /> と <input data-idx="${i}" data-field="secs" type="number" step="0.5" value="${esc(b.secs)}" class="sc-input w-12" /> 秒言う`; break;
+        case 'say_forever': cls = 'sc-looks'; inner = `<input data-idx="${i}" data-field="text" type="text" value="${esc(b.text)}" class="sc-input w-32" /> と言う`; break;
+        case 'think': cls = 'sc-looks'; inner = `<input data-idx="${i}" data-field="text" type="text" value="${esc(b.text)}" class="sc-input w-32" /> と <input data-idx="${i}" data-field="secs" type="number" step="0.5" value="${esc(b.secs)}" class="sc-input w-12" /> 秒考える`; break;
+        case 'show_sprite': cls = 'sc-looks'; inner = `表示する`; break;
+        case 'hide_sprite': cls = 'sc-looks'; inner = `隠す`; break;
+        case 'change_size': cls = 'sc-looks'; inner = `大きさを <input data-idx="${i}" data-field="val" type="number" value="${esc(b.val)}" class="sc-input w-14" /> ずつ変える`; break;
+        case 'set_size': cls = 'sc-looks'; inner = `大きさを <input data-idx="${i}" data-field="val" type="number" value="${esc(b.val)}" class="sc-input w-14" /> % にする`; break;
+        case 'change_color': cls = 'sc-looks'; inner = `色の効果を <input data-idx="${i}" data-field="val" type="number" value="${esc(b.val)}" class="sc-input w-14" /> ずつ変える`; break;
+        case 'clear_effects': cls = 'sc-looks'; inner = `画像効果をなくす`; break;
+
+        // Sound
+        case 'sound': cls = 'sc-sound'; inner = `♪ <input data-idx="${i}" data-field="note" type="number" value="${esc(b.note)}" class="sc-input w-14" /> Hz の音を鳴らす`; break;
+        case 'stop_sounds': cls = 'sc-sound'; inner = `すべての音を止める`; break;
+        case 'change_vol': cls = 'sc-sound'; inner = `音量を <input data-idx="${i}" data-field="val" type="number" value="${esc(b.val)}" class="sc-input w-14" /> ずつ変える`; break;
+        case 'set_vol': cls = 'sc-sound'; inner = `音量を <input data-idx="${i}" data-field="val" type="number" value="${esc(b.val)}" class="sc-input w-14" /> % にする`; break;
+
+        // Control
+        case 'wait': cls = 'sc-control'; inner = `<input data-idx="${i}" data-field="secs" type="number" step="0.1" value="${esc(b.secs)}" class="sc-input w-12" /> 秒待つ`; break;
+        case 'stop_all': cls = 'sc-control'; inner = `すべてを止める`; break;
+
+        // Sensing
+        case 'ask_wait': cls = 'sc-sensing'; inner = `<input data-idx="${i}" data-field="q" type="text" value="${esc(b.q)}" class="sc-input w-36" /> と聞いて待つ`; break;
+        case 'answer_rep': cls = 'sc-sensing sc-reporter'; inner = `答え`; break;
+        case 'mouse_x_rep': cls = 'sc-sensing sc-reporter'; inner = `マウスのx座標`; break;
+        case 'mouse_y_rep': cls = 'sc-sensing sc-reporter'; inner = `マウスのy座標`; break;
+        case 'timer_rep': cls = 'sc-sensing sc-reporter'; inner = `タイマー`; break;
+        case 'reset_timer': cls = 'sc-sensing'; inner = `タイマーをリセット`; break;
+
+        // Operators
+        case 'op_add': cls = 'sc-ops sc-reporter'; inner = `<input data-idx="${i}" data-field="a" type="number" value="${esc(b.a)}" class="sc-input w-12" /> + <input data-idx="${i}" data-field="b" type="number" value="${esc(b.b)}" class="sc-input w-12" />`; break;
+        case 'op_sub': cls = 'sc-ops sc-reporter'; inner = `<input data-idx="${i}" data-field="a" type="number" value="${esc(b.a)}" class="sc-input w-12" /> - <input data-idx="${i}" data-field="b" type="number" value="${esc(b.b)}" class="sc-input w-12" />`; break;
+        case 'op_mul': cls = 'sc-ops sc-reporter'; inner = `<input data-idx="${i}" data-field="a" type="number" value="${esc(b.a)}" class="sc-input w-12" /> × <input data-idx="${i}" data-field="b" type="number" value="${esc(b.b)}" class="sc-input w-12" />`; break;
+        case 'op_div': cls = 'sc-ops sc-reporter'; inner = `<input data-idx="${i}" data-field="a" type="number" value="${esc(b.a)}" class="sc-input w-12" /> ÷ <input data-idx="${i}" data-field="b" type="number" value="${esc(b.b)}" class="sc-input w-12" />`; break;
+        case 'op_random': cls = 'sc-ops sc-reporter'; inner = `<input data-idx="${i}" data-field="min" type="number" value="${esc(b.min)}" class="sc-input w-12" /> から <input data-idx="${i}" data-field="max" type="number" value="${esc(b.max)}" class="sc-input w-12" /> までの乱数`; break;
+        case 'op_gt': cls = 'sc-ops sc-reporter'; inner = `<input data-idx="${i}" data-field="a" type="number" value="${esc(b.a)}" class="sc-input w-12" /> &gt; <input data-idx="${i}" data-field="b" type="number" value="${esc(b.b)}" class="sc-input w-12" />`; break;
+        case 'op_eq': cls = 'sc-ops sc-reporter'; inner = `<input data-idx="${i}" data-field="a" type="number" value="${esc(b.a)}" class="sc-input w-12" /> = <input data-idx="${i}" data-field="b" type="number" value="${esc(b.b)}" class="sc-input w-12" />`; break;
+        case 'op_join': cls = 'sc-ops sc-reporter'; inner = `<input data-idx="${i}" data-field="a" type="text" value="${esc(b.a)}" class="sc-input w-20" /> と <input data-idx="${i}" data-field="b" type="text" value="${esc(b.b)}" class="sc-input w-20" />`; break;
+
+        // Variables
+        case 'set_var': cls = 'sc-vars'; inner = `<span class="bg-[#e07000] px-2 py-0.5 rounded-full text-[11px]">変数</span> を <input data-idx="${i}" data-field="val" type="number" value="${esc(b.val)}" class="sc-input w-14" /> にする`; break;
+        case 'change_var': cls = 'sc-vars'; inner = `<span class="bg-[#e07000] px-2 py-0.5 rounded-full text-[11px]">変数</span> を <input data-idx="${i}" data-field="val" type="number" value="${esc(b.val)}" class="sc-input w-14" /> ずつ変える`; break;
+        case 'show_var': cls = 'sc-vars'; inner = `<span class="bg-[#e07000] px-2 py-0.5 rounded-full text-[11px]">変数</span> を表示する`; break;
+        case 'hide_var': cls = 'sc-vars'; inner = `<span class="bg-[#e07000] px-2 py-0.5 rounded-full text-[11px]">変数</span> を隠す`; break;
+        case 'var_rep': cls = 'sc-vars sc-reporter'; inner = `変数`; break;
+
+        // My Blocks
+        case 'def_custom': cls = 'sc-myblocks sc-hat'; inner = `定義 <input data-idx="${i}" data-field="name" type="text" value="${esc(b.name)}" class="sc-input w-28" />`; break;
+        case 'call_custom': cls = 'sc-myblocks'; inner = `<input data-idx="${i}" data-field="name" type="text" value="${esc(b.name)}" class="sc-input w-28" />`; break;
+
+        // Pen
+        case 'pen_erase': cls = 'sc-pen'; inner = `全部消す`; break;
+        case 'pen_stamp': cls = 'sc-pen'; inner = `スタンプ`; break;
+        case 'pen_down': cls = 'sc-pen'; inner = `ペンを下ろす`; break;
+        case 'pen_up': cls = 'sc-pen'; inner = `ペンを上げる`; break;
+        case 'pen_color': cls = 'sc-pen'; inner = `ペンの色を <input data-idx="${i}" data-field="color" type="color" value="${esc(b.color || '#4C97FF')}" class="w-7 h-5 rounded border-0 cursor-pointer bg-transparent" /> にする`; break;
+        case 'pen_size': cls = 'sc-pen'; inner = `ペンの太さを <input data-idx="${i}" data-field="val" type="number" min="1" max="30" value="${esc(b.val)}" class="sc-input w-12" /> にする`; break;
+        default: return '';
+      }
+      return `
+        <div data-row-idx="${i}" class="sc-drag-row group flex items-center gap-1.5 relative">
+          <div class="sc-block ${cls}">${inner}</div>
+          <button type="button" data-del="${i}" class="opacity-40 group-hover:opacity-100 text-slate-500 hover:text-rose-500 text-xs px-1 cursor-pointer transition" title="削除">✕</button>
+        </div>`;
+    }
+
+    function renderScratchBlocks() {
+      const blocks = state.scratchBlocks;
+      if (blocks.length === 0) {
+        el.scratchScriptArea.innerHTML = `<div class="text-center text-slate-400 text-xs font-bold py-12 border-2 border-dashed border-slate-300 rounded-xl bg-white/60">左のカテゴリからブロックをクリックして追加してください</div>`;
+        return;
+      }
+
+      // Render stacked blocks with authentic C-shaped repeat wrapper
+      function renderRange(start, end) {
+        let html = '';
+        let i = start;
+        while (i < end) {
+          const b = blocks[i];
+          if (b.type === 'repeat' || b.type === 'forever') {
+            let depth = 1, j = i + 1;
+            while (j < end && depth > 0) {
+              if (blocks[j].type === 'repeat' || blocks[j].type === 'forever') depth++;
+              else if (blocks[j].type === 'end_repeat') depth--;
+              j++;
+            }
+            const innerEnd = blocks[j - 1] && blocks[j - 1].type === 'end_repeat' ? j - 1 : j;
+            html += `
+              <div class="sc-c-wrap">
+                <div data-row-idx="${i}" class="sc-drag-row group flex items-center gap-1.5">
+                  <div class="sc-block sc-control sc-c-head">
+                    ${b.type === 'forever' ? 'ずっと' : `<input data-idx="${i}" data-field="times" type="number" min="1" max="50" value="${b.times ?? 4}" class="sc-input w-12" /> 回繰り返す`}
+                  </div>
+                  <button type="button" data-del="${i}" class="opacity-40 group-hover:opacity-100 text-slate-500 hover:text-rose-500 text-xs px-1 cursor-pointer transition" title="削除">✕</button>
+                </div>
+                <div class="sc-c-body">
+                  ${renderRange(i + 1, innerEnd)}
+                </div>
+                <div class="sc-c-foot">↻</div>
+              </div>`;
+            i = j;
+            continue;
+          }
+          if (b.type === 'end_repeat') { i++; continue; }
+          html += renderBlockHtml(b, i);
+          i++;
+        }
+        return html;
+      }
+
+      el.scratchScriptArea.innerHTML = `<div class="inline-flex flex-col items-start gap-0">${renderRange(0, blocks.length)}</div>`;
+
+      el.scratchScriptArea.querySelectorAll('input').forEach(inp => {
+        inp.addEventListener('input', () => {
+          const idx = Number(inp.dataset.idx);
+          const field = inp.dataset.field;
+          if (!state.scratchBlocks[idx]) return;
+          state.scratchBlocks[idx][field] = inp.type === 'number' ? Number(inp.value) : inp.value;
+        });
+      });
+      el.scratchScriptArea.querySelectorAll('button[data-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.scratchBlocks.splice(Number(btn.dataset.del), 1);
+          renderScratchBlocks();
+        });
+      });
+
+      // Pointer-based Drag & Drop on script rows (works on Mouse, Touch, and iframes!)
+      el.scratchScriptArea.querySelectorAll('.sc-drag-row').forEach(row => {
+        row.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0 && e.pointerType === 'mouse') return;
+          if (e.target.closest('input, select, button[data-del]')) return;
+          const idx = Number(row.dataset.rowIdx);
+          startPointerDrag(e, { kind: 'script', idx }, row.querySelector('.sc-block') || row, row);
+        });
+      });
+    }
+
+    function resizePenCanvas() {
+      const rect = el.scratchStage.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        el.scratchPenCanvas.width = rect.width;
+        el.scratchPenCanvas.height = rect.height;
+      }
+    }
+
+    function resetSprite() {
+      state.sprite.x = 0;
+      state.sprite.y = 0;
+      state.sprite.dir = 90;
+      state.sprite.penDown = false;
+      state.sprite.score = 0;
+      el.spriteBubble.classList.add('hidden');
+      const ctx = el.scratchPenCanvas.getContext('2d');
+      ctx.clearRect(0, 0, el.scratchPenCanvas.width, el.scratchPenCanvas.height);
+      updateSpriteUI();
+    }
+
+    function updateSpriteUI() {
+      const w = el.scratchStage.clientWidth || 380;
+      const h = el.scratchStage.clientHeight || 285;
+      const px = w / 2 + state.sprite.x;
+      const py = h / 2 - state.sprite.y;
+      const scale = (Number(state.sprite.size) || 100) / 100;
+      el.spriteEl.style.left = `${px}px`;
+      el.spriteEl.style.top = `${py}px`;
+      el.spriteEl.style.transform = `rotate(${state.sprite.dir - 90}deg) scale(${scale})`;
+      el.spriteEl.style.opacity = state.sprite.visible ? '1' : '0';
+      el.spriteEl.style.filter = state.sprite.colorEffect ? `hue-rotate(${state.sprite.colorEffect}deg)` : 'none';
+      el.spriteBubble.style.left = `${Math.min(w - 170, Math.max(8, px + 26))}px`;
+      el.spriteBubble.style.top = `${Math.max(8, py - 68)}px`;
+      el.spX.textContent = Math.round(state.sprite.x);
+      el.spY.textContent = Math.round(state.sprite.y);
+      el.spDir.textContent = Math.round(((state.sprite.dir % 360) + 360) % 360);
+      el.scratchVarVal.textContent = state.sprite.score;
+    }
+
+    async function runScratch() {
+      if (state.scratchRunning) {
+        state.scratchStopFlag = true;
+        await sleep(60);
+      }
+      state.scratchRunning = true;
+      state.scratchStopFlag = false;
+      resizePenCanvas();
+      resetSprite();
+      el.scratchStatus.textContent = '実行中...';
+
+      const ctx = el.scratchPenCanvas.getContext('2d');
+      const w = el.scratchPenCanvas.width;
+      const h = el.scratchPenCanvas.height;
+
+      async function execRange(blocks, start, end) {
+        let i = start;
+        while (i < end && !state.scratchStopFlag) {
+          const b = blocks[i];
+          if (b.type === 'repeat' || b.type === 'forever') {
+            let depth = 1, j = i + 1;
+            while (j < end && depth > 0) {
+              if (blocks[j].type === 'repeat' || blocks[j].type === 'forever') depth++;
+              else if (blocks[j].type === 'end_repeat') depth--;
+              j++;
+            }
+            const times = b.type === 'forever' ? 30 : Math.max(1, Math.min(50, Number(b.times) || 1));
+            for (let t = 0; t < times && !state.scratchStopFlag; t++) {
+              await execRange(blocks, i + 1, j - 1);
+            }
+            i = j;
+            continue;
+          }
+          if (b.type === 'move') {
+            const rad = (90 - state.sprite.dir) * Math.PI / 180;
+            const oldX = state.sprite.x, oldY = state.sprite.y;
+            state.sprite.x += Math.cos(rad) * (Number(b.steps) || 0);
+            state.sprite.y += Math.sin(rad) * (Number(b.steps) || 0);
+            if (state.sprite.penDown) {
+              ctx.beginPath();
+              ctx.strokeStyle = state.sprite.penColor || '#4C97FF';
+              ctx.lineWidth = state.sprite.penSize || 3;
+              ctx.lineCap = 'round';
+              ctx.moveTo(w / 2 + oldX, h / 2 - oldY);
+              ctx.lineTo(w / 2 + state.sprite.x, h / 2 - state.sprite.y);
+              ctx.stroke();
+            }
+            updateSpriteUI();
+            await sleep(180);
+          } else if (b.type === 'turn_right') {
+            state.sprite.dir += Number(b.deg) || 0;
+            updateSpriteUI();
+            await sleep(120);
+          } else if (b.type === 'turn_left') {
+            state.sprite.dir -= Number(b.deg) || 0;
+            updateSpriteUI();
+            await sleep(120);
+          } else if (b.type === 'goto_zero') {
+            state.sprite.x = 0; state.sprite.y = 0;
+            updateSpriteUI();
+            await sleep(120);
+          } else if (b.type === 'say') {
+            el.spriteBubble.textContent = b.text || '';
+            el.spriteBubble.classList.remove('hidden');
+            updateSpriteUI();
+            await sleep(Math.max(200, (Number(b.secs) || 1) * 1000));
+            el.spriteBubble.classList.add('hidden');
+          } else if (b.type === 'pen_down') {
+            state.sprite.penDown = true;
+          } else if (b.type === 'pen_up') {
+            state.sprite.penDown = false;
+          } else if (b.type === 'sound') {
+            playTone(b.note, 0.22);
+            await sleep(220);
+          } else if (b.type === 'wait') {
+            await sleep(Math.max(100, (Number(b.secs) || 0.5) * 1000));
+          } else if (b.type === 'goto_random') {
+            state.sprite.x = Math.round((Math.random() - 0.5) * 240);
+            state.sprite.y = Math.round((Math.random() - 0.5) * 160);
+            updateSpriteUI(); await sleep(150);
+          } else if (b.type === 'goto_xy') {
+            state.sprite.x = Number(b.x) || 0; state.sprite.y = Number(b.y) || 0;
+            updateSpriteUI(); await sleep(140);
+          } else if (b.type === 'glide_xy') {
+            const steps = 10, ms = Math.max(200, (Number(b.secs) || 0.6) * 1000) / steps;
+            const tx = Number(b.x) || 0, ty = Number(b.y) || 0;
+            const dx = (tx - state.sprite.x) / steps, dy = (ty - state.sprite.y) / steps;
+            for (let k = 0; k < steps && !state.scratchStopFlag; k++) {
+              state.sprite.x += dx; state.sprite.y += dy; updateSpriteUI(); await sleep(ms);
+            }
+          } else if (b.type === 'point_dir') {
+            state.sprite.dir = Number(b.deg) || 90; updateSpriteUI(); await sleep(100);
+          } else if (b.type === 'change_x') {
+            state.sprite.x += Number(b.val) || 0; updateSpriteUI(); await sleep(100);
+          } else if (b.type === 'set_x') {
+            state.sprite.x = Number(b.val) || 0; updateSpriteUI(); await sleep(100);
+          } else if (b.type === 'change_y') {
+            state.sprite.y += Number(b.val) || 0; updateSpriteUI(); await sleep(100);
+          } else if (b.type === 'set_y') {
+            state.sprite.y = Number(b.val) || 0; updateSpriteUI(); await sleep(100);
+          } else if (b.type === 'if_on_edge') {
+            if (Math.abs(state.sprite.x) > w / 2 - 30) state.sprite.dir = -state.sprite.dir;
+            if (Math.abs(state.sprite.y) > h / 2 - 30) state.sprite.dir = 180 - state.sprite.dir;
+            updateSpriteUI();
+          } else if (b.type === 'say_forever' || b.type === 'think') {
+            el.spriteBubble.textContent = (b.type === 'think' ? '💭 ' : '') + (b.text || '');
+            el.spriteBubble.classList.remove('hidden'); updateSpriteUI();
+            if (b.type === 'think') { await sleep(Math.max(200, (Number(b.secs) || 1.2) * 1000)); el.spriteBubble.classList.add('hidden'); }
+          } else if (b.type === 'show_sprite') {
+            state.sprite.visible = true; updateSpriteUI();
+          } else if (b.type === 'hide_sprite') {
+            state.sprite.visible = false; updateSpriteUI();
+          } else if (b.type === 'change_size') {
+            state.sprite.size = Math.max(30, Math.min(200, state.sprite.size + (Number(b.val) || 0)));
+            el.spSizeInput.value = state.sprite.size; updateSpriteUI();
+          } else if (b.type === 'set_size') {
+            state.sprite.size = Math.max(30, Math.min(200, Number(b.val) || 100));
+            el.spSizeInput.value = state.sprite.size; updateSpriteUI();
+          } else if (b.type === 'change_color') {
+            state.sprite.colorEffect = (state.sprite.colorEffect + (Number(b.val) || 25)) % 360; updateSpriteUI();
+          } else if (b.type === 'clear_effects') {
+            state.sprite.colorEffect = 0; updateSpriteUI();
+          } else if (b.type === 'change_vol') {
+            state.sprite.volume = Math.max(0, Math.min(100, state.sprite.volume + (Number(b.val) || 0)));
+          } else if (b.type === 'set_vol') {
+            state.sprite.volume = Math.max(0, Math.min(100, Number(b.val) || 100));
+          } else if (b.type === 'stop_all') {
+            state.scratchStopFlag = true;
+          } else if (b.type === 'reset_timer') {
+            state.sprite.timerStart = Date.now();
+          } else if (b.type === 'pen_erase') {
+            ctx.clearRect(0, 0, w, h);
+          } else if (b.type === 'pen_color') {
+            state.sprite.penColor = b.color || '#4C97FF';
+          } else if (b.type === 'pen_size') {
+            state.sprite.penSize = Math.max(1, Number(b.val) || 3);
+          } else if (b.type === 'pen_stamp') {
+            ctx.fillStyle = state.sprite.penColor || '#FFAB19';
+            ctx.beginPath(); ctx.arc(w / 2 + state.sprite.x, h / 2 - state.sprite.y, 12, 0, Math.PI * 2); ctx.fill();
+          } else if (b.type === 'set_var') {
+            state.sprite.score = Number(b.val) || 0; updateSpriteUI();
+          } else if (b.type === 'change_var') {
+            state.sprite.score += Number(b.val) || 0; updateSpriteUI();
+          } else if (b.type === 'show_var') {
+            el.scratchVarVal.parentElement.style.display = 'flex';
+          } else if (b.type === 'hide_var') {
+            el.scratchVarVal.parentElement.style.display = 'none';
+          } else if (b.type === 'ask_wait') {
+            el.spriteBubble.textContent = b.q || '質問'; el.spriteBubble.classList.remove('hidden'); updateSpriteUI(); await sleep(900); el.spriteBubble.classList.add('hidden');
+          } else if (b.type === 'broadcast') {
+            el.scratchStatus.textContent = `送信: ${b.msg || 'メッセージ1'}`; await sleep(200);
+          }
+          i++;
+        }
+      }
+
+      await execRange(state.scratchBlocks, 0, state.scratchBlocks.length);
+      state.scratchRunning = false;
+      el.scratchStatus.textContent = state.scratchStopFlag ? '停止しました' : '完了';
+    }
+
+    // =========================================================================
+    // PYTHON ENGINE (Reusable function source so Built Apps can run LIVE!)
+    // =========================================================================
+    function createPythonRunner(logFn) {
+      return function runPython(source) {
+        logFn('>>> python3 main.py', 'sys');
+        const lines = source.replace(/\r\n/g, '\n').split('\n');
+        const env = {
+          len: (x) => (x && x.length !== undefined ? x.length : 0),
+          range: (...args) => {
+            let start = 0, stop = 0, step = 1;
+            if (args.length === 1) stop = args[0];
+            else if (args.length === 2) { start = args[0]; stop = args[1]; }
+            else if (args.length >= 3) { start = args[0]; stop = args[1]; step = args[2]; }
+            const out = [];
+            if (step > 0) for (let i = start; i < stop; i += step) out.push(i);
+            else if (step < 0) for (let i = start; i > stop; i += step) out.push(i);
+            return out;
+          },
+          int: (x) => parseInt(x, 10),
+          float: (x) => parseFloat(x),
+          str: (x) => String(x),
+          abs: Math.abs,
+          max: Math.max,
+          min: Math.min,
+          sum: (arr) => arr.reduce((a, b) => a + b, 0)
+        };
+        const fmt = (v) => Array.isArray(v) ? '[' + v.map(fmt).join(', ') + ']' : v === true ? 'True' : v === false ? 'False' : (v === null || v === undefined) ? 'None' : String(v);
+        env.print = (...args) => logFn(args.map(fmt).join(' '), 'log');
+        function evalExpr(expr, scope) {
+          let s = expr.trim();
+          s = s.replace(/\bf(["'])((?:\\.|(?!\1).)*)\1/g, (_, q, inner) => '`' + inner.replace(/\{([^}]+)\}/g, (__, c) => '${' + c + '}') + '`');
+          s = s.replace(/\bTrue\b/g, 'true').replace(/\bFalse\b/g, 'false').replace(/\bNone\b/g, 'null');
+          s = s.replace(/\band\b/g, '&&').replace(/\bor\b/g, '||').replace(/\bnot\s+/g, '!');
+          s = s.replace(/\.append\(/g, '.push(');
+          s = s.replace(/([^/])\/\/([^/])/g, (_, a, b) => 'Math.floor(' + a + '/' + b + ')');
+          const keys = Object.keys(scope), vals = keys.map(k => scope[k]);
+          return new Function(...keys, '"use strict"; return (' + s + ');')(...vals);
+        }
+        const getInd = (l) => l.match(/^(\s*)/)[1].length;
+        function execBlock(start, baseInd, scope) {
+          let i = start, safety = 0;
+          while (i < lines.length) {
+            if (++safety > 5000) throw new Error('実行ステップ数上限を超えました');
+            const raw = lines[i];
+            const trimmed = raw.replace(/#.*$/, '').trim();
+            if (!trimmed) { i++; continue; }
+            const ind = getInd(raw);
+            if (ind < baseInd) return { next: i, ret: undefined, returned: false };
+            const defM = trimmed.match(/^def\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*:/);
+            if (defM) {
+              const fname = defM[1], params = defM[2].split(',').map(p => p.trim()).filter(Boolean);
+              let bs = i + 1, be = bs;
+              while (be < lines.length) { const t = lines[be].replace(/#.*$/, '').trim(); if (t && getInd(lines[be]) <= ind) break; be++; }
+              const bi = bs < be ? getInd(lines[bs]) : ind + 4;
+              scope[fname] = (...ca) => { const loc = Object.assign({}, scope); params.forEach((p, idx) => { loc[p] = ca[idx]; }); return execRange(bs, be, bi, loc).ret; };
+              i = be; continue;
+            }
+            if (trimmed.startsWith('return')) { const ex = trimmed.slice(6).trim(); return { next: i + 1, ret: ex ? evalExpr(ex, scope) : null, returned: true }; }
+            if (trimmed.startsWith('if ') && trimmed.endsWith(':')) {
+              const brs = []; let cur = i;
+              while (cur < lines.length) {
+                const t = lines[cur].replace(/#.*$/, '').trim(), ci = getInd(lines[cur]);
+                if (ci !== ind) break;
+                let cond = null;
+                if (cur === i && t.startsWith('if ') && t.endsWith(':')) cond = t.slice(3, -1).trim();
+                else if (t.startsWith('elif ') && t.endsWith(':')) cond = t.slice(5, -1).trim();
+                else if (t === 'else:') cond = 'true';
+                else break;
+                let bs = cur + 1, be = bs;
+                while (be < lines.length) { const bt = lines[be].replace(/#.*$/, '').trim(); if (bt && getInd(lines[be]) <= ind) break; be++; }
+                brs.push({ cond, bs, be }); cur = be; if (cond === 'true') break;
+              }
+              for (const br of brs) {
+                if (br.cond === 'true' || evalExpr(br.cond, scope)) {
+                  const bi = br.bs < br.be ? getInd(lines[br.bs]) : ind + 4;
+                  const res = execRange(br.bs, br.be, bi, scope);
+                  if (res.returned) return res;
+                  break;
+                }
+              }
+              i = cur; continue;
+            }
+            const forM = trimmed.match(/^for\s+([a-zA-Z_]\w*)\s+in\s+(.+):$/);
+            if (forM) {
+              const vn = forM[1], it = evalExpr(forM[2], scope);
+              let bs = i + 1, be = bs;
+              while (be < lines.length) { const bt = lines[be].replace(/#.*$/, '').trim(); if (bt && getInd(lines[be]) <= ind) break; be++; }
+              const bi = bs < be ? getInd(lines[bs]) : ind + 4;
+              for (const item of it) { scope[vn] = item; const res = execRange(bs, be, bi, scope); if (res.returned) return res; }
+              i = be; continue;
+            }
+            if (trimmed.startsWith('while ') && trimmed.endsWith(':')) {
+              const cond = trimmed.slice(6, -1).trim();
+              let bs = i + 1, be = bs;
+              while (be < lines.length) { const bt = lines[be].replace(/#.*$/, '').trim(); if (bt && getInd(lines[be]) <= ind) break; be++; }
+              const bi = bs < be ? getInd(lines[bs]) : ind + 4;
+              let g = 0;
+              while (evalExpr(cond, scope)) { if (++g > 1000) throw new Error('while ループ上限超過'); const res = execRange(bs, be, bi, scope); if (res.returned) return res; }
+              i = be; continue;
+            }
+            const augM = trimmed.match(/^([a-zA-Z_]\w*)\s*(\+=|-=|\*=)\s*(.+)$/);
+            if (augM) {
+              const [, nm, op, rhs] = augM, v = evalExpr(rhs, scope);
+              scope[nm] = op === '+=' ? (scope[nm] ?? 0) + v : op === '-=' ? (scope[nm] ?? 0) - v : (scope[nm] ?? 0) * v;
+              i++; continue;
+            }
+            const asM = trimmed.match(/^([a-zA-Z_]\w*)\s*=\s*(.+)$/);
+            if (asM && !trimmed.includes('==')) { scope[asM[1]] = evalExpr(asM[2], scope); i++; continue; }
+            evalExpr(trimmed, scope);
+            i++;
+          }
+          return { next: i, ret: undefined, returned: false };
+        }
+        function execRange(s, e, bi, sc) {
+          const bk = lines.slice(e); lines.splice(e);
+          try { return execBlock(s, bi, sc); } finally { lines.push(...bk); }
+        }
+        try { execBlock(0, 0, env); logFn('[終了コード 0]', 'info'); }
+        catch (err) { logFn('エラー: ' + err.message, 'error'); }
+      };
+    }
+
+    // =========================================================================
+    // JAVA ENGINE (Reusable so Built Apps execute LIVE!)
+    // =========================================================================
+    function createJavaRunner(logFn) {
+      return function runJava(source) {
+        logFn('>>> javac Main.java && java Main', 'sys');
+        try {
+          let code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+          const classMatch = code.match(/class\s+\w+\s*\{([\s\S]*)\}\s*$/);
+          if (!classMatch) throw new Error('public class Main { ... } が見つかりません。');
+          const body = classMatch[1];
+          const mainMatch = body.match(/public\s+static\s+void\s+main\s*\(\s*String\s*(?:\[\s*\]\s*\w+|\w+\s*\[\s*\])\s*\)\s*\{([\s\S]*)\}/);
+          if (!mainMatch) throw new Error('public static void main(String[] args) { ... } が見つかりません。');
+          const javaToJs = (snip) => snip
+            .replace(/System\.out\.println\s*\(/g, '__println(')
+            .replace(/System\.out\.print\s*\(/g, '__print(')
+            .replace(/(?:public|private|protected)?\s*static\s+(?:int|double|float|long|String|boolean|void)\s+(\w+)\s*\(([^)]*)\)/g, (_, n, p) => 'function ' + n + '(' + p.split(',').map(x => x.trim().split(/\s+/).pop()).filter(Boolean).join(', ') + ')')
+            .replace(/\b(?:final\s+)?(?:int|double|float|long|short|byte|char|boolean|String)\s*(?:\[\s*\])?\s+(\w+)\s*=/g, 'let $1 =')
+            .replace(/\b(?:int|double|float|long|boolean|String)\s+(\w+)\s*;/g, 'let $1;');
+          let buf = '';
+          const __println = (...a) => { logFn(buf + a.join(' '), 'log'); buf = ''; };
+          const __print = (...a) => { buf += a.join(' '); };
+          new Function('__println', '__print', 'Math', '"use strict";\n' + javaToJs(body.replace(mainMatch[0], '')) + '\n' + javaToJs(mainMatch[1]))(__println, __print, Math);
+          if (buf) logFn(buf, 'log');
+          logFn('[終了コード 0]', 'info');
+        } catch (err) {
+          logFn('エラー: ' + err.message, 'error');
+        }
+      };
+    }
+
+    const runPythonLive = createPythonRunner(logConsole);
+    const runJavaLive = createJavaRunner(logConsole);
+
+    // =========================================================================
+    // WEB PREVIEW
+    // =========================================================================
+    function buildWebDoc(html, css, js, appTitle = 'Web App') {
+      return `<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>${appTitle.replace(/</g, '&lt;')}</title>
+<style>${css}</style>
+</head>
+<body>
+${html}
+<script>
+(function(){
+  const send = (level, args) => {
+    try { parent.postMessage({ source: 'multicode-preview', level, msg: args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ') }, '*'); } catch (_) {}
+  };
+  const ol = console.log, ow = console.warn, oe = console.error;
+  console.log = (...a) => { ol(...a); send('log', a); };
+  console.warn = (...a) => { ow(...a); send('warn', a); };
+  console.error = (...a) => { oe(...a); send('error', a); };
+  window.addEventListener('error', (e) => send('error', [e.message]));
+})();
+<\/script>
+<script>
+try { ${js} } catch (err) { console.error(err.message); }
+<\/script>
+</body>
+</html>`;
+    }
+
+    function runWebPreview() {
+      clearConsole();
+      el.webPreviewFrame.srcdoc = buildWebDoc(state.webCode.html, state.webCode.css, state.webCode.js, 'Live Preview');
+    }
+
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.source === 'multicode-preview') logConsole(e.data.msg, e.data.level);
+    });
+
+    // =========================================================================
+    // REAL RUNNABLE APP PACKAGER (NO INSTRUCTIONS — ACTUAL EXECUTABLE APP!)
+    // =========================================================================
+    function buildRealAppHtml(appName, icon, isHta = false) {
+      const safeName = appName.replace(/[<>&"]/g, '') || 'MyApp';
+      const htaTag = isHta ? `<HTA:APPLICATION ID="${safeName.replace(/\W/g,'') || 'MyApp'}" APPLICATIONNAME="${safeName}" BORDER="thin" CAPTION="yes" SHOWINTASKBAR="yes" SINGLEINSTANCE="yes" SYSMENU="yes" WINDOWSTATE="normal" />` : '';
+
+      if (state.mode === 'web') {
+        const doc = buildWebDoc(state.webCode.html, state.webCode.css, state.webCode.js, `${icon} ${safeName}`);
+        return isHta ? doc.replace('<head>', `<head>\n${htaTag}`) : doc;
+      }
+
+      if (state.mode === 'scratch') {
+        const blocksJson = JSON.stringify(state.scratchBlocks).replace(/</g, '\\u003c');
+        return `<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+${htaTag}
+<title>${icon} ${safeName}</title>
+<style>
+body{margin:0;background:#e9f1fc;color:#575e75;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:16px}
+.card{background:#fff;border:2px solid #cbd5e1;border-radius:16px;padding:16px;box-shadow:0 16px 36px rgba(15,23,42,.12);max-width:540px;width:100%}
+.bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.title{font-weight:800;font-size:15px}
+.btns{display:flex;gap:6px}
+button{border:none;border-radius:8px;padding:6px 14px;font-weight:700;cursor:pointer;font-size:12px}
+#go{background:#4cbf56;color:#fff}#stop{background:#ec5959;color:#fff}
+#stage{position:relative;width:100%;aspect-ratio:4/3;background:#fff;border:2px solid #cbd5e1;border-radius:10px;overflow:hidden}
+#pen{position:absolute;inset:0;width:100%;height:100%}
+#sp{position:absolute;width:80px;height:88px;margin:-44px 0 0 -40px;left:50%;top:50%;transition:transform .15s}
+#bub{position:absolute;background:#fff;color:#575e75;border:2px solid #cbd5e1;padding:6px 10px;border-radius:12px;font-size:12px;font-weight:700;display:none;box-shadow:0 4px 10px rgba(0,0,0,.12)}
+.var{position:absolute;top:8px;left:8px;background:#e5f0ff;border:1px solid #c3d9f5;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:700}
+.var span{background:#FF8C1A;color:#fff;padding:0 6px;border-radius:4px;margin-left:4px}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="bar"><div class="title">${icon} ${safeName}</div><div class="btns"><button id="go">🚩 スタート</button><button id="stop">■ 停止</button></div></div>
+  <div id="stage"><div class="var">変数<span id="vv">0</span></div><canvas id="pen" width="480" height="360"></canvas><div id="bub"></div>
+  <div id="sp"><svg viewBox="0 0 110 120" width="80" height="88"><path d="M36 86 C15 92,8 74,18 65 C24 60,26 70,22 76 C20 80,28 82,38 78" fill="#FFAB19" stroke="#231f20" stroke-width="2.5"/><ellipse cx="53" cy="76" rx="18" ry="16" fill="#FFAB19" stroke="#231f20" stroke-width="2.5"/><polygon points="33,33 37,10 53,24" fill="#FFAB19" stroke="#231f20" stroke-width="2.5"/><polygon points="75,30 82,11 63,21" fill="#FFAB19" stroke="#231f20" stroke-width="2.5"/><ellipse cx="56" cy="44" rx="28" ry="23" fill="#FFAB19" stroke="#231f20" stroke-width="2.5"/><path d="M30 47 Q40 42 56 49 Q71 42 82 47 Q80 65 56 66 Q32 65 30 47 Z" fill="#fff"/><ellipse cx="47" cy="40" rx="6" ry="7.5" fill="#fff" stroke="#231f20" stroke-width="2"/><circle cx="49" cy="41" r="3" fill="#231f20"/><ellipse cx="67" cy="40" rx="6" ry="7.5" fill="#fff" stroke="#231f20" stroke-width="2"/><circle cx="69" cy="41" r="3" fill="#231f20"/><path d="M47,55 Q58,64 68,54" fill="none" stroke="#231f20" stroke-width="2.2"/></svg></div>
+  </div>
+</div>
+<script>
+const BLOCKS = ${blocksJson};
+const spEl=document.getElementById('sp'),bub=document.getElementById('bub'),vv=document.getElementById('vv'),cvs=document.getElementById('pen'),ctx=cvs.getContext('2d');
+let s={x:0,y:0,dir:90,pen:false,score:0},stopF=false;
+const upd=()=>{spEl.style.left=(240+s.x)+'px';spEl.style.top=(180-s.y)+'px';spEl.style.transform='rotate('+(s.dir-90)+'deg)';bub.style.left=Math.min(310,Math.max(8,265+s.x))+'px';bub.style.top=Math.max(8,110-s.y)+'px';vv.textContent=s.score;};
+const sl=ms=>new Promise(r=>setTimeout(r,ms));
+async function exec(arr,a,b){let i=a;while(i<b&&!stopF){const bl=arr[i];if(bl.type==='repeat'){let d=1,j=i+1;while(j<b&&d>0){if(arr[j].type==='repeat')d++;else if(arr[j].type==='end_repeat')d--;j++;}for(let t=0;t<(bl.times||1)&&!stopF;t++)await exec(arr,i+1,j-1);i=j;continue;}if(bl.type==='move'){const r=(90-s.dir)*Math.PI/180,ox=s.x,oy=s.y;s.x+=Math.cos(r)*(bl.steps||0);s.y+=Math.sin(r)*(bl.steps||0);if(s.pen){ctx.beginPath();ctx.strokeStyle='#4C97FF';ctx.lineWidth=3;ctx.moveTo(240+ox,180-oy);ctx.lineTo(240+s.x,180-s.y);ctx.stroke();}upd();await sl(180);}else if(bl.type==='turn_right'){s.dir+=bl.deg||0;upd();await sl(120);}else if(bl.type==='turn_left'){s.dir-=bl.deg||0;upd();await sl(120);}else if(bl.type==='goto_zero'){s.x=0;s.y=0;upd();await sl(120);}else if(bl.type==='say'){bub.textContent=bl.text;bub.style.display='block';upd();await sl((bl.secs||1)*1000);bub.style.display='none';}else if(bl.type==='pen_down')s.pen=true;else if(bl.type==='pen_up')s.pen=false;else if(bl.type==='wait')await sl((bl.secs||.5)*1000);else if(bl.type==='change_var'){s.score+=(bl.val||0);upd();}i++;}}
+function start(){stopF=false;s={x:0,y:0,dir:90,pen:false,score:0};ctx.clearRect(0,0,480,360);bub.style.display='none';upd();exec(BLOCKS,0,BLOCKS.length);}
+document.getElementById('go').onclick=start;
+document.getElementById('stop').onclick=()=>{stopF=true;};
+start();
+<\/script>
+</body>
+</html>`;
+      }
+
+      // Live runnable Python or Java app!
+      const isPy = state.mode === 'python';
+      const codeJson = JSON.stringify(isPy ? state.pythonCode : state.javaCode).replace(/</g, '\\u003c');
+      const runnerSrc = isPy ? createPythonRunner.toString() : createJavaRunner.toString();
+      return `<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+${htaTag}
+<title>${icon} ${safeName}</title>
+<style>
+body{margin:0;background:#0b1120;color:#e2e8f0;font-family:system-ui,sans-serif;padding:20px;display:flex;flex-direction:column;min-height:100vh}
+.card{max-width:820px;width:100%;margin:0 auto;background:#111827;border:1px solid #334155;border-radius:16px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+h1{margin:0;font-size:1.25rem}
+button{background:#10b981;color:#fff;border:none;border-radius:8px;padding:8px 18px;font-weight:700;cursor:pointer}
+textarea{width:100%;height:200px;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:12px;font-family:monospace;font-size:13px;box-sizing:border-box;resize:vertical}
+#out{margin-top:12px;background:#090e1a;border:1px solid #1e293b;border-radius:10px;padding:12px;min-height:140px;font-family:monospace;font-size:13px;white-space:pre-wrap;line-height:1.5}
+.sys{color:#94a3b8}.info{color:#38bdf8}.error{color:#f87171}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="top"><h1>${icon} ${safeName}</h1><button id="run">▶ 実行</button></div>
+  <textarea id="src" spellcheck="false"></textarea>
+  <div id="out"></div>
+</div>
+<script>
+const out=document.getElementById('out'),src=document.getElementById('src');
+src.value=${codeJson};
+const log=(t,lv)=>{const d=document.createElement('div');d.className=lv||'';d.textContent=t;out.appendChild(d);};
+const makeRunner=${runnerSrc};
+const run=makeRunner(log);
+document.getElementById('run').onclick=()=>{out.innerHTML='';run(src.value);};
+run(src.value);
+<\/script>
+</body>
+</html>`;
+    }
+
+    function openBuildModal() {
+      saveEditorToState();
+      el.buildModal.classList.remove('hidden');
+      el.buildSuccessBox.classList.add('hidden');
+      el.buildProgressBar.style.width = '0%';
+      el.buildStatusBadge.textContent = '準備完了';
+      el.buildStatusBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400';
+      el.buildAppName.value = `${state.mode === 'scratch' ? 'Scratch' : state.mode.toUpperCase()}App`;
+      el.buildLogArea.textContent = `現在の [${state.mode.toUpperCase()}] を実行エンジン内蔵のアプリにビルドします。\n形式を選んで「ビルドを実行」を押してください。`;
+    }
+
+    async function runBuildProcess() {
+      const appName = el.buildAppName.value.trim() || 'MyApp';
+      const icon = el.buildAppIcon.value;
+      const isHta = state.buildTarget === 'hta';
+      el.buildSuccessBox.classList.add('hidden');
+      el.buildStatusBadge.textContent = 'ビルド中...';
+      el.buildStatusBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
+      el.buildLogArea.textContent = '';
+      const append = (line) => { el.buildLogArea.textContent += line + '\n'; el.buildLogArea.scrollTop = el.buildLogArea.scrollHeight; };
+
+      append(`[1/3] ${state.mode.toUpperCase()} コードと実行エンジンを結合中...`);
+      el.buildProgressBar.style.width = '35%';
+      await sleep(220);
+
+      state.lastBuiltContent = buildRealAppHtml(appName, icon, isHta);
+      const base = appName.replace(/[^a-zA-Z0-9_-]/g, '') || 'app';
+      state.lastBuiltFilename = `${base}.${isHta ? 'hta' : 'html'}`;
+
+      append(`[2/3] アプリファイル生成中 -> ${state.lastBuiltFilename}`);
+      el.buildProgressBar.style.width = '75%';
+      await sleep(220);
+
+      append(`[3/3] ビルド完了！ (${(state.lastBuiltContent.length / 1024).toFixed(1)} KB) — そのまま実行可能です`);
+      el.buildProgressBar.style.width = '100%';
+      el.buildStatusBadge.textContent = '完了';
+      el.buildStatusBadge.className = 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+      el.buildSuccessBox.classList.remove('hidden');
+      showToast(`${state.lastBuiltFilename} のビルドが完了しました！`, 'success');
+    }
+
+    // =========================================================================
+    // EVENTS
+    // =========================================================================
+    el.modeTabs.forEach(btn => {
+      btn.addEventListener('click', () => { saveEditorToState(); setMode(btn.dataset.mode); });
+    });
+
+    el.sampleSelect.addEventListener('change', () => {
+      const id = el.sampleSelect.value;
+      const found = (SAMPLES[state.mode] || []).find(s => s.id === id);
+      if (!found) return;
+      if (state.mode === 'scratch') {
+        state.scratchBlocks = JSON.parse(JSON.stringify(found.blocks));
+        renderScratchBlocks(); resetSprite();
+      } else if (state.mode === 'python') {
+        state.pythonCode = found.code; loadActiveCodeToEditor();
+      } else if (state.mode === 'java') {
+        state.javaCode = found.code; loadActiveCodeToEditor();
+      } else if (state.mode === 'web') {
+        state.webCode = { html: found.html, css: found.css, js: found.js };
+        loadActiveCodeToEditor(); runWebPreview();
+      }
+      showToast(`サンプル「${found.name}」を読み込みました`);
+    });
+
+    document.getElementById('btnRun').addEventListener('click', () => {
+      saveEditorToState();
+      if (state.mode === 'scratch') runScratch();
+      else if (state.mode === 'python') runPythonLive(state.pythonCode);
+      else if (state.mode === 'java') runJavaLive(state.javaCode);
+      else if (state.mode === 'web') runWebPreview();
+    });
+
+    document.getElementById('btnStop').addEventListener('click', () => {
+      if (state.mode === 'scratch') { state.scratchStopFlag = true; el.scratchStatus.textContent = '停止しました'; }
+      else showToast('実行を停止しました');
+    });
+
+    document.getElementById('btnScratchFlag').addEventListener('click', runScratch);
+    document.getElementById('btnScratchStop').addEventListener('click', () => { state.scratchStopFlag = true; el.scratchStatus.textContent = '停止しました'; });
+    document.getElementById('btnScratchClear').addEventListener('click', () => { state.scratchBlocks = []; renderScratchBlocks(); });
+    document.getElementById('btnScratchResetSprite').addEventListener('click', resetSprite);
+
+    el.spSizeInput.addEventListener('input', () => { state.sprite.size = Number(el.spSizeInput.value) || 100; updateSpriteUI(); });
+    el.btnToggleVisible.addEventListener('click', () => {
+      state.sprite.visible = !state.sprite.visible;
+      el.btnToggleVisible.textContent = state.sprite.visible ? '表示中' : '非表示';
+      el.btnToggleVisible.className = state.sprite.visible
+        ? 'px-2 py-0.5 rounded-full border border-[#4C97FF] bg-[#e5f0ff] text-[#4C97FF] text-[10px] font-bold cursor-pointer'
+        : 'px-2 py-0.5 rounded-full border border-slate-300 bg-slate-100 text-slate-500 text-[10px] font-bold cursor-pointer';
+      updateSpriteUI();
+    });
+
+    document.getElementById('btnClearConsole').addEventListener('click', clearConsole);
+    document.getElementById('btnDownloadCurrent').addEventListener('click', () => {
+      saveEditorToState();
+      if (state.mode === 'python') downloadTextFile('main.py', state.pythonCode);
+      else if (state.mode === 'java') downloadTextFile('Main.java', state.javaCode);
+      else if (state.mode === 'web') {
+        const ext = state.activeWebFile;
+        downloadTextFile(ext === 'html' ? 'index.html' : ext === 'css' ? 'style.css' : 'script.js', state.webCode[ext]);
+      }
+    });
+
+    document.getElementById('btnFontMinus').addEventListener('click', () => { state.fontSize = Math.max(10, state.fontSize - 1); updateLineNumbers(); });
+    document.getElementById('btnFontPlus').addEventListener('click', () => { state.fontSize = Math.min(22, state.fontSize + 1); updateLineNumbers(); });
+
+    document.getElementById('btnResetCode').addEventListener('click', () => {
+      const first = SAMPLES[state.mode][0];
+      if (!first) return;
+      if (state.mode === 'scratch') { state.scratchBlocks = JSON.parse(JSON.stringify(first.blocks)); renderScratchBlocks(); resetSprite(); }
+      else if (state.mode === 'python') { state.pythonCode = first.code; loadActiveCodeToEditor(); }
+      else if (state.mode === 'java') { state.javaCode = first.code; loadActiveCodeToEditor(); }
+      else if (state.mode === 'web') { state.webCode = { html: first.html, css: first.css, js: first.js }; loadActiveCodeToEditor(); runWebPreview(); }
+      showToast('初期コードに戻しました');
+    });
+
+    document.getElementById('btnSaveLocal').addEventListener('click', () => {
+      saveEditorToState();
+      try {
+        localStorage.setItem('multicode_studio_v2', JSON.stringify({
+          pythonCode: state.pythonCode, javaCode: state.javaCode, webCode: state.webCode, scratchBlocks: state.scratchBlocks
+        }));
+        showToast('ブラウザに保存しました', 'success');
+      } catch (_) { showToast('保存できませんでした', 'error'); }
+    });
+
+    el.codeEditor.addEventListener('input', () => {
+      saveEditorToState();
+      updateLineNumbers();
+      if (state.mode === 'web' && el.chkAutoRun.checked) {
+        clearTimeout(state.autoRunTimer);
+        state.autoRunTimer = setTimeout(runWebPreview, 350);
+      }
+    });
+    el.codeEditor.addEventListener('scroll', () => { el.lineGutter.scrollTop = el.codeEditor.scrollTop; });
+    el.codeEditor.addEventListener('click', updateCursorInfo);
+    el.codeEditor.addEventListener('keyup', updateCursorInfo);
+    el.codeEditor.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const s = el.codeEditor.selectionStart, end = el.codeEditor.selectionEnd;
+        el.codeEditor.value = el.codeEditor.value.slice(0, s) + '  ' + el.codeEditor.value.slice(end);
+        el.codeEditor.selectionStart = el.codeEditor.selectionEnd = s + 2;
+        saveEditorToState(); updateLineNumbers();
+      } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault(); document.getElementById('btnRun').click();
+      }
+    });
+
+    document.getElementById('btnOpenBuild').addEventListener('click', openBuildModal);
+    document.getElementById('btnCloseBuild').addEventListener('click', () => el.buildModal.classList.add('hidden'));
+    document.getElementById('btnCancelBuild').addEventListener('click', () => el.buildModal.classList.add('hidden'));
+    document.getElementById('btnStartBuild').addEventListener('click', runBuildProcess);
+
+    document.querySelectorAll('.build-target-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.buildTarget = btn.dataset.target;
+        document.querySelectorAll('.build-target-btn').forEach(b => {
+          const active = b.dataset.target === state.buildTarget;
+          b.className = `build-target-btn p-3 rounded-xl border text-left transition cursor-pointer ${
+            active ? 'bg-indigo-600/20 border-indigo-500' : 'bg-slate-950 border-slate-700 hover:border-slate-500'
+          }`;
+        });
+      });
+    });
+
+    document.getElementById('btnDownloadBuiltApp').addEventListener('click', () => {
+      if (!state.lastBuiltContent) return;
+      downloadTextFile(state.lastBuiltFilename, state.lastBuiltContent, 'text/html;charset=utf-8');
+      showToast(`${state.lastBuiltFilename} を保存しました`, 'success');
+    });
+
+    document.getElementById('btnPreviewBuiltApp').addEventListener('click', () => {
+      const appName = el.buildAppName.value.trim() || 'MyApp';
+      const icon = el.buildAppIcon.value;
+      el.previewAppTitle.textContent = `${icon} ${appName}`;
+      el.builtAppFrame.srcdoc = buildRealAppHtml(appName, icon, false);
+      el.previewAppModal.classList.remove('hidden');
+    });
+
+    document.getElementById('btnClosePreviewApp').addEventListener('click', () => {
+      el.previewAppModal.classList.add('hidden');
+    });
+
+    window.addEventListener('resize', () => {
+      if (state.mode === 'scratch') { resizePenCanvas(); updateSpriteUI(); }
+    });
+
+    // =========================================================================
+    // ROCK-SOLID POINTER EVENTS DRAG & DROP ENGINE
+    // Works reliably on Mouse, Trackpad, Touchscreens, and sandboxed iframes
+    // =========================================================================
+    let pDrag = null;
+    const palWrap = el.scratchPalette.parentElement;
+
+    function clearDropIndicators() {
+      el.scratchScriptArea.querySelectorAll('.sc-drop-over-top, .sc-drop-over-bottom').forEach(n => {
+        n.classList.remove('sc-drop-over-top', 'sc-drop-over-bottom');
+      });
+      el.scratchScriptArea.classList.remove('sc-stage-drop-active');
+      palWrap.classList.remove('sc-palette-trash');
+    }
+
+    function startPointerDrag(e, payload, visualEl, sourceRowEl = null) {
+      const rect = visualEl.getBoundingClientRect();
+      pDrag = {
+        payload,
+        visualEl,
+        sourceRowEl,
+        startX: e.clientX,
+        startY: e.clientY,
+        offsetX: e.clientX - rect.left,
+        offsetY: e.clientY - rect.top,
+        ghost: null,
+        active: false,
+        dropTarget: null // { type: 'row', idx, after } | { type: 'area' } | { type: 'trash' }
+      };
+    }
+
+    function findDropTarget(cx, cy) {
+      // Trash zone (dragging script block back to palette)
+      if (pDrag && pDrag.payload.kind === 'script') {
+        const pr = palWrap.getBoundingClientRect();
+        if (cx >= pr.left && cx <= pr.right && cy >= pr.top && cy <= pr.bottom) {
+          return { type: 'trash' };
+        }
+      }
+      // Check script rows for exact insert position
+      const rows = el.scratchScriptArea.querySelectorAll('.sc-drag-row');
+      for (const row of rows) {
+        const r = row.getBoundingClientRect();
+        if (cx >= r.left - 30 && cx <= r.right + 120 && cy >= r.top && cy <= r.bottom) {
+          const after = (cy - r.top) > r.height / 2;
+          return { type: 'row', el: row, idx: Number(row.dataset.rowIdx), after };
+        }
+      }
+      // Empty or below last block inside script area
+      const sr = el.scratchScriptArea.getBoundingClientRect();
+      if (cx >= sr.left && cx <= sr.right && cy >= sr.top && cy <= sr.bottom) {
+        return { type: 'area' };
+      }
+      return null;
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      if (!pDrag) return;
+      const dist = Math.hypot(e.clientX - pDrag.startX, e.clientY - pDrag.startY);
+      if (!pDrag.active) {
+        if (dist < 6) return;
+        pDrag.active = true;
+        const g = pDrag.visualEl.cloneNode(true);
+        g.classList.add('sc-ghost');
+        g.style.width = pDrag.visualEl.getBoundingClientRect().width + 'px';
+        document.body.appendChild(g);
+        pDrag.ghost = g;
+        if (pDrag.sourceRowEl) pDrag.sourceRowEl.classList.add('dragging');
+      }
+      pDrag.ghost.style.left = (e.clientX - pDrag.offsetX) + 'px';
+      pDrag.ghost.style.top = (e.clientY - pDrag.offsetY) + 'px';
+
+      clearDropIndicators();
+      const target = findDropTarget(e.clientX, e.clientY);
+      pDrag.dropTarget = target;
+      if (target) {
+        if (target.type === 'trash') {
+          palWrap.classList.add('sc-palette-trash');
+        } else if (target.type === 'row') {
+          target.el.classList.add(target.after ? 'sc-drop-over-bottom' : 'sc-drop-over-top');
+        } else if (target.type === 'area') {
+          el.scratchScriptArea.classList.add('sc-stage-drop-active');
+        }
+      }
+    });
+
+    function finishPointerDrag() {
+      if (!pDrag) return;
+      const d = pDrag;
+      pDrag = null;
+      if (d.ghost) d.ghost.remove();
+      if (d.sourceRowEl) d.sourceRowEl.classList.remove('dragging');
+      clearDropIndicators();
+
+      // Short tap on palette -> click to add
+      if (!d.active) {
+        if (d.payload.kind === 'palette') {
+          const def = SCRATCH_PALETTE_ITEMS.find(p => p.type === d.payload.btype);
+          if (def) {
+            if (def.type === 'flag') state.scratchBlocks.unshift({ type: 'flag' });
+            else state.scratchBlocks.push({ type: def.type, ...def.defaults });
+            renderScratchBlocks();
+          }
+        }
+        return;
+      }
+
+      // Drop execution
+      const t = d.dropTarget;
+      if (!t) return;
+      if (t.type === 'trash' && d.payload.kind === 'script') {
+        state.scratchBlocks.splice(d.payload.idx, 1);
+        renderScratchBlocks();
+        showToast('ブロックを削除しました');
+        return;
+      }
+      if (d.payload.kind === 'palette') {
+        const def = SCRATCH_PALETTE_ITEMS.find(p => p.type === d.payload.btype);
+        if (!def) return;
+        const newBlock = { type: def.type, ...def.defaults };
+        if (t.type === 'row') {
+          const insertIdx = t.idx + (t.after ? 1 : 0);
+          state.scratchBlocks.splice(insertIdx, 0, newBlock);
+        } else {
+          state.scratchBlocks.push(newBlock);
+        }
+        renderScratchBlocks();
+      } else if (d.payload.kind === 'script') {
+        const fromIdx = d.payload.idx;
+        if (t.type === 'row') {
+          const targetIdx = t.idx + (t.after ? 1 : 0);
+          if (fromIdx === targetIdx || fromIdx + 1 === targetIdx) return;
+          const [moved] = state.scratchBlocks.splice(fromIdx, 1);
+          const insertAt = fromIdx < targetIdx ? targetIdx - 1 : targetIdx;
+          state.scratchBlocks.splice(Math.max(0, insertAt), 0, moved);
+          renderScratchBlocks();
+        } else if (t.type === 'area') {
+          const [moved] = state.scratchBlocks.splice(fromIdx, 1);
+          if (moved) state.scratchBlocks.push(moved);
+          renderScratchBlocks();
+        }
+      }
+    }
+
+    window.addEventListener('pointerup', finishPointerDrag);
+    window.addEventListener('pointercancel', finishPointerDrag);
+
+    // INIT
+    setMode('scratch');    // INIT
+    setMode('scratch');
+  })();
+  </script>
+</body>
+</html>

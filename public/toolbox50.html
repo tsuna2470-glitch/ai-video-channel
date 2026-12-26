@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="ja" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ToolBox 50 — 超実用ツール50選</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans JP', 'system-ui', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', 'Noto Sans JP', system-ui, sans-serif; }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.65); }
+    .md-preview h1 { font-size: 1.5rem; font-weight: 700; margin: 0.75rem 0 0.5rem; padding-bottom: 0.25rem; border-bottom: 1px solid rgba(148,163,184,0.35); }
+    .md-preview h2 { font-size: 1.25rem; font-weight: 700; margin: 0.75rem 0 0.4rem; }
+    .md-preview h3 { font-size: 1.05rem; font-weight: 600; margin: 0.6rem 0 0.3rem; }
+    .md-preview p { margin: 0.45rem 0; line-height: 1.65; }
+    .md-preview ul { list-style: disc; padding-left: 1.4rem; margin: 0.45rem 0; }
+    .md-preview ol { list-style: decimal; padding-left: 1.4rem; margin: 0.45rem 0; }
+    .md-preview li { margin: 0.2rem 0; }
+    .md-preview blockquote { border-left: 3px solid #6366f1; padding: 0.25rem 0.75rem; margin: 0.5rem 0; background: rgba(99,102,241,0.06); border-radius: 0 0.375rem 0.375rem 0; }
+    .md-preview code { font-family: ui-monospace, monospace; font-size: 0.875em; padding: 0.1rem 0.35rem; border-radius: 0.25rem; background: rgba(148,163,184,0.2); }
+    .md-preview pre { padding: 0.75rem; border-radius: 0.5rem; background: #0f172a; color: #e2e8f0; overflow-x: auto; margin: 0.5rem 0; }
+    .md-preview pre code { background: transparent; padding: 0; color: inherit; }
+    .md-preview a { color: #4f46e5; text-decoration: underline; }
+    .dark .md-preview a { color: #818cf8; }
+    .md-preview hr { border: 0; border-top: 1px solid rgba(148,163,184,0.4); margin: 0.75rem 0; }
+    .qr-box img, .qr-box canvas { margin: 0 auto; border-radius: 0.5rem; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="mobile-menu-btn" type="button" class="lg:hidden p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300" aria-label="メニューを開く">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+        <button id="brand-home-btn" type="button" class="flex items-center gap-2 font-bold text-base sm:text-lg tracking-tight text-slate-900 dark:text-white truncate">
+          <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <i data-lucide="wrench" class="w-4 h-4"></i>
+          </span>
+          <span class="truncate">ToolBox <span class="text-indigo-600 dark:text-indigo-400">50</span></span>
+        </button>
+      </div>
+      <div class="flex-1 max-w-md hidden sm:block">
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="global-search" type="search" placeholder="50ツールを検索（例: 文字数, ローン, UUID, 電卓）" class="w-full pl-9 pr-3 py-1.5 text-sm rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-900 outline-none transition" />
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="header-home-btn" type="button" class="px-2.5 py-1.5 text-xs sm:text-sm font-medium rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+          <i data-lucide="layout-grid" class="w-4 h-4"></i>
+          <span class="hidden md:inline">一覧</span>
+        </button>
+        <button id="theme-toggle-btn" type="button" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300" aria-label="テーマ切替">
+          <i data-lucide="moon" class="w-4 h-4 hidden dark:block"></i>
+          <i data-lucide="sun" class="w-4 h-4 block dark:hidden"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="flex-1 max-w-7xl w-full mx-auto flex relative">
+    <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/40 z-30 hidden lg:hidden"></div>
+    <aside id="sidebar" class="fixed lg:sticky top-14 left-0 z-40 lg:z-10 h-[calc(100vh-3.5rem)] w-64 shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col">
+      <div class="p-3 sm:hidden border-b border-slate-200 dark:border-slate-800">
+        <div class="relative">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="mobile-search" type="search" placeholder="50ツールを検索..." class="w-full pl-9 pr-3 py-1.5 text-sm rounded-lg bg-slate-100 dark:bg-slate-800 outline-none" />
+        </div>
+      </div>
+      <nav id="sidebar-nav" class="flex-1 overflow-y-auto scrollbar-thin p-2.5 space-y-4"></nav>
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
+        <span>全50ツール搭載</span>
+        <span id="fav-count-label">★ 0</span>
+      </div>
+    </aside>
+    <main id="main-content" class="flex-1 min-w-0 p-3 sm:p-6"></main>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // Storage & Helpers
+    // =========================================================================
+    const STORE_KEY = 'toolbox50_state_v1';
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) { return {}; }
+    }
+    function saveStore(patch) {
+      try {
+        const cur = loadStore();
+        localStorage.setItem(STORE_KEY, JSON.stringify({ ...cur, ...patch }));
+      } catch (e) {}
+    }
+
+    const storeData = loadStore();
+    const state = {
+      activeToolId: null,
+      categoryFilter: 'all',
+      searchQuery: '',
+      favorites: Array.isArray(storeData.favorites) ? storeData.favorites : ['char_count', 'pw_gen', 'split_bill', 'calc_pad'],
+      dark: Boolean(storeData.dark),
+      todos: Array.isArray(storeData.todos) ? storeData.todos : [
+        { id: 1, text: '買い物リストを整理する', prio: 'med', done: false },
+        { id: 2, text: '週次レポートの下書きを書く', prio: 'high', done: false },
+        { id: 3, text: '本を1章読む', prio: 'low', done: true }
+      ],
+      counters: Array.isArray(storeData.counters) ? storeData.counters : [
+        { id: 1, name: '水（コップ）', count: 3, step: 1 },
+        { id: 2, name: 'タスク完了', count: 5, step: 1 }
+      ]
+    };
+    if (state.dark) document.documentElement.classList.add('dark');
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const color = type === 'success' ? 'bg-emerald-600 text-white' : type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900';
+      el.className = `pointer-events-auto px-3.5 py-2 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-200 opacity-0 translate-y-2 ${color}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-2'));
+      setTimeout(() => { el.classList.add('opacity-0', 'translate-y-2'); setTimeout(() => el.remove(), 220); }, 2200);
+    }
+
+    function copyText(text, label = 'コピーしました') {
+      if (text === undefined || text === null || String(text).length === 0) {
+        showToast('コピーする内容がありません', 'error'); return;
+      }
+      const str = String(text);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(str).then(() => showToast(label, 'success')).catch(() => fallbackCopy(str, label));
+      } else fallbackCopy(str, label);
+    }
+    function fallbackCopy(str, label) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = str; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+        showToast(label, 'success');
+      } catch (e) { showToast('コピーに失敗しました', 'error'); }
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+    }
+
+    let activeCleanup = null;
+    function runCleanup() {
+      if (typeof activeCleanup === 'function') {
+        try { activeCleanup(); } catch (e) {}
+        activeCleanup = null;
+      }
+    }
+
+    // =========================================================================
+    // 50 Tools Catalog (5 Categories × 10 Tools)
+    // =========================================================================
+    const CATEGORIES = [
+      { id: 'all', name: 'すべて', icon: 'layout-grid', color: 'text-indigo-500' },
+      { id: 'text', name: 'テキスト・文章', icon: 'file-text', color: 'text-sky-500' },
+      { id: 'dev', name: '開発・データ', icon: 'code-2', color: 'text-emerald-500' },
+      { id: 'calc', name: '計算・お金', icon: 'calculator', color: 'text-amber-500' },
+      { id: 'time', name: '時間・単位', icon: 'clock', color: 'text-violet-500' },
+      { id: 'util', name: 'デザイン・便利', icon: 'sparkles', color: 'text-rose-500' }
+    ];
+
+    const TOOLS = [
+      // --- テキスト・文章 (10) ---
+      { id: 'char_count', cat: 'text', icon: 'align-left', name: '文字数・原稿用紙換算', desc: '文字数・バイト数・読了時間・400字原稿用紙枚数を即時計測', tags: '文字数 原稿用紙 カウント バイト 読了' },
+      { id: 'text_format', cat: 'text', icon: 'wand-2', name: 'テキスト整形・変換', desc: '全角半角変換・大文字小文字・空行削除・ソート・重複削除', tags: '全角 半角 変換 整形 重複 ソート 改行' },
+      { id: 'text_diff', cat: 'text', icon: 'git-compare', name: '差分比較（Diff）', desc: '2つの文章を行単位で比較し、追加・削除箇所を色分け表示', tags: '差分 diff 比較 文章 チェック' },
+      { id: 'markdown', cat: 'text', icon: 'pilcrow', name: 'Markdown プレビュー', desc: 'リアルタイムプレビュー＆HTMLソース出力に対応', tags: 'markdown マークダウン html プレビュー' },
+      { id: 'word_freq', cat: 'text', icon: 'bar-chart-2', name: '文字・単語の出現頻度', desc: '文章内でよく使われる文字や単語をランキング形式で集計', tags: '出現頻度 ランキング 単語 分析 統計' },
+      { id: 'kana_conv', cat: 'text', icon: 'languages', name: 'ひらがな⇄カタカナ変換', desc: 'ひらがな・カタカナ・ローマ字表記をワンクリック相互変換', tags: 'ひらがな カタカナ ローマ字 変換' },
+      { id: 'line_num', cat: 'text', icon: 'list-ordered', name: '行番号・接頭辞／接尾辞', desc: '各行に連番や引用記号、任意の文字列をまとめて付与・削除', tags: '行番号 連番 接頭辞 接尾辞 一括' },
+      { id: 'lorem', cat: 'text', icon: 'file-plus-2', name: 'ダミーテキスト生成', desc: 'デザイン確認用の日本語・英語（Lorem）文章を段落指定で作成', tags: 'ダミー lorem テスト 文章 生成' },
+      { id: 'zen_han_kana', cat: 'text', icon: 'type', name: '半角カナ⇄全角カナ変換', desc: '濁点・半濁点も含めて半角カタカナと全角カタカナを正確に変換', tags: '半角カナ 全角カナ 濁点 変換' },
+      { id: 'extract_info', cat: 'text', icon: 'scan-text', name: 'URL・メール・数値抽出', desc: '長い文章の中からURL、メールアドレス、電話番号、数値を一括抽出', tags: '抽出 url メール 電話番号 数値' },
+
+      // --- 開発・データ (10) ---
+      { id: 'json_fmt', cat: 'dev', icon: 'braces', name: 'JSON フォーマッター', desc: 'JSONの整形・圧縮・構文検証・キー数カウント', tags: 'json 整形 圧縮 検証 フォーマット' },
+      { id: 'pw_gen', cat: 'dev', icon: 'key-round', name: 'パスワード生成', desc: '強度ゲージ付き、カスタマイズ可能な安全パスワードを一括生成', tags: 'パスワード password 生成 セキュリティ' },
+      { id: 'codec', cat: 'dev', icon: 'binary', name: 'Base64 / URL 変換', desc: '日本語対応のBase64・URLエンコード／デコードを双方向変換', tags: 'base64 url エンコード デコード 変換' },
+      { id: 'regex', cat: 'dev', icon: 'regex', name: '正規表現テスター', desc: 'マッチ箇所をリアルタイムハイライト＆件数カウント', tags: '正規表現 regex テスト マッチ' },
+      { id: 'hash_gen', cat: 'dev', icon: 'shield-check', name: 'ハッシュ値生成', desc: 'SHA-256 / SHA-384 / SHA-512 / SHA-1 をブラウザ内で即時計算', tags: 'hash ハッシュ sha256 sha1 暗号' },
+      { id: 'uuid_gen', cat: 'dev', icon: 'fingerprint', name: 'UUID v4 一括生成', desc: 'UUID v4（ハイフン有無・大文字小文字）を最大20個まとめて生成', tags: 'uuid guid id ランダム 生成' },
+      { id: 'jwt_dec', cat: 'dev', icon: 'lock-open', name: 'JWT デコーダー', desc: 'JWTトークンのHeaderとPayload、有効期限を安全に解析表示', tags: 'jwt token デコード 解析' },
+      { id: 'csv_json', cat: 'dev', icon: 'table', name: 'CSV ⇄ JSON 変換', desc: 'ヘッダー付きCSVとJSON配列を双方向で変換・コピー', tags: 'csv json 変換 データ 表' },
+      { id: 'base_conv', cat: 'dev', icon: 'hash', name: '進数変換（2/8/10/16）', desc: '2進数・8進数・10進数・16進数をリアルタイムに相互変換', tags: '進数 2進数 16進数 binary hex' },
+      { id: 'html_esc', cat: 'dev', icon: 'code', name: 'HTMLエスケープ変換', desc: 'HTMLタグを安全に表示するためのエスケープ／アンエスケープ', tags: 'html エスケープ xss タグ 変換' },
+
+      // --- 計算・お金 (10) ---
+      { id: 'split_bill', cat: 'calc', icon: 'users', name: '割り勘・傾斜計算', desc: '端数丸めや多め・少なめグループ指定の傾斜割り勘に対応', tags: '割り勘 飲み会 傾斜 端数 計算' },
+      { id: 'tax_discount', cat: 'calc', icon: 'percent', name: '消費税・割引計算', desc: '税込⇄税抜（10%/8%/任意）と割引率を同時シミュレーション', tags: '消費税 割引 税抜 税込 セール 計算' },
+      { id: 'bmi', cat: 'calc', icon: 'activity', name: 'BMI・適正体重計算', desc: '日本肥満学会基準の判定と適正・美容体重との差を可視化', tags: 'bmi 体重 身長 健康 適正' },
+      { id: 'compound', cat: 'calc', icon: 'trending-up', name: '複利・積立シミュレーター', desc: '元本・毎月積立・年利から将来資産と運用益をグラフ化', tags: '複利 積立 投資 シミュレーション グラフ' },
+      { id: 'loan_calc', cat: 'calc', icon: 'landmark', name: 'ローン返済計算', desc: '元利均等返済の毎月返済額・総返済額・利息総額を算出', tags: 'ローン 住宅ローン 金利 返済 計算' },
+      { id: 'unit_price', cat: 'calc', icon: 'scale', name: '単価比較（どっちがお得）', desc: '商品AとBの価格・容量から1単位あたりの単価を比較', tags: '単価 比較 買い物 コスパ お得' },
+      { id: 'percent_calc', cat: 'calc', icon: 'pie-chart', name: 'パーセント・増減率計算', desc: 'AはBの何%？・XのY%は？・増減率をまとめて即算出', tags: 'パーセント 割合 増減率 計算' },
+      { id: 'salary_calc', cat: 'calc', icon: 'wallet', name: '時給⇄月給⇄年収換算', desc: '勤務時間・日数から時給・日給・月給・年収を相互換算', tags: '時給 月給 年収 給料 換算' },
+      { id: 'bmr_calc', cat: 'calc', icon: 'flame', name: '基礎代謝・消費カロリー', desc: '性別・年齢・身長・体重と活動レベルから1日の目安カロリー算出', tags: '基礎代謝 カロリー tdee 健康 ダイエット' },
+      { id: 'fuel_calc', cat: 'calc', icon: 'fuel', name: 'ガソリン代・燃費計算', desc: '走行距離・燃費・ガソリン単価から燃料代と割り勘額を算出', tags: 'ガソリン 燃費 ドライブ 距離 計算' },
+
+      // --- 時間・単位 (10) ---
+      { id: 'pomodoro', cat: 'time', icon: 'timer', name: 'ポモドーロタイマー', desc: '集中・休憩の自動切替、進捗リング、通知音（ミュート可）', tags: 'ポモドーロ タイマー 集中 休憩 時間' },
+      { id: 'stopwatch', cat: 'time', icon: 'watch', name: 'ストップウォッチ＆ラップ', desc: '10ms計測・ラップ記録・最速／最遅ハイライト・CSV出力', tags: 'ストップウォッチ ラップ 計測 タイマー' },
+      { id: 'date_calc', cat: 'time', icon: 'calendar-days', name: '日数・年齢・和暦変換', desc: '日数差・営業日概算・西暦⇄和暦（明治〜令和）と干支変換', tags: '日数 年齢 和暦 西暦 令和 干支 日付' },
+      { id: 'unit_conv', cat: 'time', icon: 'ruler', name: '単位一括変換', desc: '長さ・重さ・温度・容量・データ量をまとめてリアルタイム変換', tags: '単位 変換 長さ 重さ 温度 容量 データ' },
+      { id: 'kitchen_timer', cat: 'time', icon: 'alarm-clock', name: '簡易カウントダウン', desc: '1分/3分/5分/自由設定のキッチンタイマー（通知音付き）', tags: 'タイマー カウントダウン ラーメン 料理' },
+      { id: 'world_clock', cat: 'time', icon: 'globe', name: '世界時計（時差一覧）', desc: '東京・NY・ロンドン・パリ・シンガポール等の現在時刻を一覧表示', tags: '世界時計 時差 タイムゾーン 海外' },
+      { id: 'unix_ts', cat: 'time', icon: 'clock-4', name: 'Unixタイムスタンプ変換', desc: 'Epoch秒／ミリ秒と通常日時をリアルタイムに相互変換', tags: 'unix timestamp epoch 日時 変換' },
+      { id: 'work_hours', cat: 'time', icon: 'briefcase', name: '勤務時間・休憩控除', desc: '出勤・退勤時刻と休憩時間から実働時間・残業・日給目安を算出', tags: '勤務時間 勤怠 休憩 残業 計算' },
+      { id: 'pace_calc', cat: 'time', icon: 'footprints', name: 'ランニングペース計算', desc: '距離と目標タイムから1kmペースやフルマラソン予想を算出', tags: 'ランニング ペース マラソン 距離 タイム' },
+      { id: 'aspect_ratio', cat: 'time', icon: 'aspect-ratio', name: 'アスペクト比計算', desc: '画像・動画の比率判定（16:9等）と比率を保ったリサイズ寸法算出', tags: 'アスペクト比 画像 リサイズ 解像度' },
+
+      // --- デザイン・便利 (10) ---
+      { id: 'color_tool', cat: 'util', icon: 'palette', name: 'カラー変換＆パレット', desc: 'HEX/RGB/HSL相互変換・WCAGコントラスト判定・配色生成', tags: '色 カラー hex rgb hsl パレット 配色' },
+      { id: 'random_pick', cat: 'util', icon: 'dices', name: 'ランダム抽選・サイコロ', desc: '重複なし抽選・シャッフル・多面サイコロ・コイントス', tags: '抽選 ランダム サイコロ コイントス シャッフル' },
+      { id: 'memo_todo', cat: 'util', icon: 'check-square', name: '簡易メモ・ToDo', desc: '優先度付き・自動保存の軽量タスク管理リスト', tags: 'メモ todo タスク チェックリスト' },
+      { id: 'qr_gen', cat: 'util', icon: 'qr-code', name: 'QRコード生成', desc: 'URLやテキストからQRコードを即時作成・PNG保存対応', tags: 'qrコード qr 生成 画像 ダウンロード' },
+      { id: 'gradient_gen', cat: 'util', icon: 'paint-bucket', name: 'CSSグラデーション生成', desc: '角度と2〜3色を選んでプレビュー＆CSSコードをワンクリックコピー', tags: 'css グラデーション デザイン 色' },
+      { id: 'shadow_gen', cat: 'util', icon: 'layers', name: 'CSSボックスシャドウ', desc: 'X/Y・ぼかし・広がり・透明度をスライダー調整してCSS出力', tags: 'css shadow シャドウ 影 デザイン' },
+      { id: 'morse_code', cat: 'util', icon: 'radio', name: 'モールス信号変換＆再生', desc: '英数字テキストとモールス信号を相互変換＆Web Audioで音再生', tags: 'モールス信号 morse 変換 音' },
+      { id: 'calc_pad', cat: 'util', icon: 'calculator', name: 'クイック電卓（履歴付き）', desc: 'キーボード入力対応・計算履歴が残るシンプル高機能電卓', tags: '電卓 計算機 履歴 四則演算' },
+      { id: 'decision_wheel', cat: 'util', icon: 'compass', name: '回転ルーレット', desc: '候補を入れてボタン1つで回る視覚的なルーレット抽選機', tags: 'ルーレット 抽選 決定 回転 ゲーム' },
+      { id: 'counter_app', cat: 'util', icon: 'plus-circle', name: '万能マルチカウンター', desc: '項目を追加して自由に数えられる自動保存カウンター', tags: 'カウンター 数える タップ 記録' }
+    ];
+
+    function getTool(id) { return TOOLS.find(t => t.id === id); }
+    function getCat(id) { return CATEGORIES.find(c => c.id === id); }
+
+    function toggleFavorite(id) {
+      const idx = state.favorites.indexOf(id);
+      if (idx >= 0) { state.favorites.splice(idx, 1); showToast('お気に入りから解除しました'); }
+      else { state.favorites.push(id); showToast('お気に入りに追加しました', 'success'); }
+      saveStore({ favorites: state.favorites });
+      renderSidebar();
+      if (!state.activeToolId) renderHome();
+      else {
+        const starBtn = document.getElementById('tool-fav-btn');
+        if (starBtn) updateFavBtnUI(starBtn, id);
+      }
+    }
+    function updateFavBtnUI(btn, id) {
+      const isFav = state.favorites.includes(id);
+      btn.className = isFav
+        ? 'p-2 rounded-xl border border-amber-300 dark:border-amber-600/60 bg-amber-50 dark:bg-amber-900/30 text-amber-500 transition'
+        : 'p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 transition';
+      btn.innerHTML = `<i data-lucide="star" class="w-4 h-4 ${isFav ? 'fill-amber-400' : ''}"></i>`;
+      refreshIcons();
+    }
+
+    // =========================================================================
+    // Navigation & Sidebar
+    // =========================================================================
+    function closeMobileSidebar() {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.add('hidden');
+    }
+    function openMobileSidebar() {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.remove('hidden');
+    }
+    function navigateTo(toolId) {
+      runCleanup();
+      state.activeToolId = toolId;
+      closeMobileSidebar();
+      renderSidebar();
+      if (!toolId) renderHome(); else renderToolShell(toolId);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function renderSidebar() {
+      const nav = document.getElementById('sidebar-nav');
+      document.getElementById('fav-count-label').textContent = `★ ${state.favorites.length}`;
+      let html = `<div><button type="button" data-nav="" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium transition ${!state.activeToolId ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}"><i data-lucide="layout-grid" class="w-4 h-4"></i><span>ホーム（全50ツール）</span></button></div>`;
+
+      const favTools = state.favorites.map(getTool).filter(Boolean);
+      if (favTools.length > 0) {
+        html += `<div><div class="px-3 mb-1 text-[11px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1"><i data-lucide="star" class="w-3 h-3 fill-amber-400"></i> お気に入り</div><div class="space-y-0.5">`;
+        for (const t of favTools) {
+          const active = state.activeToolId === t.id;
+          html += `<button type="button" data-nav="${t.id}" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${active ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}"><i data-lucide="${t.icon}" class="w-3.5 h-3.5 shrink-0 opacity-80"></i><span class="truncate">${escapeHtml(t.name)}</span></button>`;
+        }
+        html += `</div></div>`;
+      }
+
+      for (const cat of CATEGORIES.filter(c => c.id !== 'all')) {
+        const items = TOOLS.filter(t => t.cat === cat.id);
+        html += `<div><div class="px-3 mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center justify-between"><span class="flex items-center gap-1.5"><i data-lucide="${cat.icon}" class="w-3 h-3 ${cat.color}"></i> ${escapeHtml(cat.name)}</span><span class="text-[10px]">${items.length}</span></div><div class="space-y-0.5">`;
+        for (const t of items) {
+          const active = state.activeToolId === t.id;
+          html += `<button type="button" data-nav="${t.id}" class="w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-xs font-medium transition ${active ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}"><i data-lucide="${t.icon}" class="w-3.5 h-3.5 shrink-0 opacity-80"></i><span class="truncate">${escapeHtml(t.name)}</span></button>`;
+        }
+        html += `</div></div>`;
+      }
+      nav.innerHTML = html;
+      nav.querySelectorAll('[data-nav]').forEach(btn => btn.addEventListener('click', () => navigateTo(btn.dataset.nav || null)));
+      refreshIcons();
+    }
+
+    function renderHome() {
+      const main = document.getElementById('main-content');
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = TOOLS.filter(t => {
+        const matchCat = state.categoryFilter === 'all' || t.cat === state.categoryFilter;
+        const matchQ = !q || t.name.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q) || t.tags.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+      const catChips = CATEGORIES.map(c => {
+        const active = state.categoryFilter === c.id;
+        return `<button type="button" data-cat="${c.id}" class="px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition flex items-center gap-1.5 ${active ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-300 dark:hover:border-indigo-700'}"><i data-lucide="${c.icon}" class="w-3.5 h-3.5"></i> ${escapeHtml(c.name)}</button>`;
+      }).join('');
+
+      const cardsHtml = filtered.length > 0 ? filtered.map(t => {
+        const cat = getCat(t.cat);
+        const isFav = state.favorites.includes(t.id);
+        return `<div class="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-600 rounded-2xl p-3.5 shadow-sm hover:shadow-md transition flex flex-col cursor-pointer" data-open="${t.id}">
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <div class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center group-hover:scale-105 transition ${cat.color}"><i data-lucide="${t.icon}" class="w-4 h-4"></i></div>
+            <button type="button" data-fav="${t.id}" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition ${isFav ? 'text-amber-500' : 'text-slate-300 dark:text-slate-600 hover:text-amber-400'}" aria-label="お気に入り切替"><i data-lucide="star" class="w-4 h-4 ${isFav ? 'fill-amber-400' : ''}"></i></button>
+          </div>
+          <h3 class="font-semibold text-sm text-slate-900 dark:text-slate-100 mb-1">${escapeHtml(t.name)}</h3>
+          <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-relaxed flex-1">${escapeHtml(t.desc)}</p>
+          <div class="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+            <span>${escapeHtml(cat.name)}</span>
+            <span class="text-indigo-600 dark:text-indigo-400 font-medium group-hover:translate-x-0.5 transition flex items-center gap-0.5">開く <i data-lucide="chevron-right" class="w-3 h-3"></i></span>
+          </div>
+        </div>`;
+      }).join('') : `<div class="col-span-full py-12 text-center bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700"><p class="text-sm text-slate-500">一致するツールが見つかりませんでした。</p></div>`;
+
+      main.innerHTML = `<div class="space-y-4">
+        <div class="bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 rounded-2xl p-5 sm:p-6 text-white shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold tracking-tight">毎日使える、超実用ツール50選</h1>
+              <p class="text-indigo-100 text-xs sm:text-sm mt-1">5カテゴリ×各10ツール。文章・開発・計算・時間・デザインまでこれ1つで完結。</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 text-xs font-medium bg-white/15 backdrop-blur px-3 py-1.5 rounded-xl"><i data-lucide="zap" class="w-4 h-4"></i><span>表示中: ${filtered.length} / ${TOOLS.length}</span></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">${catChips}</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">${cardsHtml}</div>
+      </div>`;
+
+      main.querySelectorAll('[data-cat]').forEach(btn => btn.addEventListener('click', () => { state.categoryFilter = btn.dataset.cat; renderHome(); }));
+      main.querySelectorAll('[data-fav]').forEach(btn => btn.addEventListener('click', e => { e.stopPropagation(); toggleFavorite(btn.dataset.fav); }));
+      main.querySelectorAll('[data-open]').forEach(card => card.addEventListener('click', () => navigateTo(card.dataset.open)));
+      refreshIcons();
+    }
+
+    function renderToolShell(toolId) {
+      const tool = getTool(toolId);
+      if (!tool) { renderHome(); return; }
+      const cat = getCat(tool.cat);
+      const main = document.getElementById('main-content');
+      main.innerHTML = `<div class="max-w-5xl mx-auto space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <button type="button" id="back-home-btn" class="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0" aria-label="一覧へ戻る"><i data-lucide="arrow-left" class="w-4 h-4"></i></button>
+            <div class="min-w-0">
+              <div class="text-[11px] font-medium ${cat.color}">${escapeHtml(cat.name)}</div>
+              <h1 class="text-lg sm:text-xl font-bold truncate">${escapeHtml(tool.name)}</h1>
+            </div>
+          </div>
+          <button type="button" id="tool-fav-btn" aria-label="お気に入り切替"></button>
+        </div>
+        <div id="tool-body" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-6 shadow-sm"></div>
+      </div>`;
+      document.getElementById('back-home-btn').addEventListener('click', () => navigateTo(null));
+      const favBtn = document.getElementById('tool-fav-btn');
+      updateFavBtnUI(favBtn, toolId);
+      favBtn.addEventListener('click', () => toggleFavorite(toolId));
+      const body = document.getElementById('tool-body');
+      if (TOOL_RENDERERS[toolId]) TOOL_RENDERERS[toolId](body);
+      refreshIcons();
+    }
+
+    const CLS_INPUT = 'w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:bg-white dark:focus:bg-slate-900 focus:border-indigo-500 outline-none transition';
+    const CLS_BTN = 'px-3.5 py-2 text-xs sm:text-sm font-medium rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer';
+    const CLS_BTN_PRIMARY = `${CLS_BTN} bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm`;
+    const CLS_BTN_SUB = `${CLS_BTN} bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200`;
+
+    // =========================================================================
+    // 50 Tool Renderers
+    // =========================================================================
+    const TOOL_RENDERERS = {
+      // --- 1. 文字数・原稿用紙換算 ---
+      char_count(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <textarea id="cc-input" rows="7" placeholder="ここにテキストを入力..." class="${CLS_INPUT} leading-relaxed resize-y"></textarea>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="cc-sample" class="${CLS_BTN_SUB}">サンプル挿入</button>
+            <button type="button" id="cc-copy" class="${CLS_BTN_SUB}"><i data-lucide="copy" class="w-3.5 h-3.5"></i>コピー</button>
+            <button type="button" id="cc-clear" class="${CLS_BTN_SUB}"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i>クリア</button>
+          </div>
+          <div id="cc-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+        </div>`;
+        const input = el.querySelector('#cc-input'), stats = el.querySelector('#cc-stats'), enc = new TextEncoder();
+        function update() {
+          const text = input.value, total = [...text].length, noSpace = [...text.replace(/\s+/g, '')].length;
+          const lines = text.length === 0 ? 0 : text.split(/\r\n|\r|\n/).length;
+          const bytes = enc.encode(text).length, words = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
+          const genko = Math.ceil(total / 400), readMin = total === 0 ? 0 : Math.max(1, Math.ceil(noSpace / 500));
+          const kanji = (text.match(/[\u4E00-\u9FFF]/g) || []).length;
+          stats.innerHTML = [['文字数（空白含）', total.toLocaleString()], ['文字数（空白除）', noSpace.toLocaleString()], ['行数', lines.toLocaleString()], ['400字原稿用紙', `${genko} 枚`], ['UTF-8 バイト数', `${bytes.toLocaleString()} B`], ['単語数（空白区切）', words.toLocaleString()], ['漢字数', kanji.toLocaleString()], ['読了目安', readMin === 0 ? '0 分' : `約 ${readMin} 分`]]
+            .map(([l, v]) => `<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70"><div class="text-[11px] text-slate-500">${l}</div><div class="text-lg font-bold mt-0.5 tabular-nums">${v}</div></div>`).join('');
+        }
+        input.addEventListener('input', update);
+        el.querySelector('#cc-sample').addEventListener('click', () => { input.value = 'ToolBox 50へようこそ！\n日本語の文字数・原稿用紙枚数・バイト数・読了時間を即時計測できます。'; update(); });
+        el.querySelector('#cc-copy').addEventListener('click', () => copyText(input.value));
+        el.querySelector('#cc-clear').addEventListener('click', () => { input.value = ''; update(); });
+        update();
+      },
+
+      // --- 2. テキスト整形・変換 ---
+      text_format(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <textarea id="tf-input" rows="7" placeholder="変換したいテキストを入力..." class="${CLS_INPUT} leading-relaxed"></textarea>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-op="toHalf" class="${CLS_BTN_SUB}">全角→半角（英数）</button>
+            <button type="button" data-op="toFull" class="${CLS_BTN_SUB}">半角→全角（英数）</button>
+            <button type="button" data-op="upper" class="${CLS_BTN_SUB}">大文字</button>
+            <button type="button" data-op="lower" class="${CLS_BTN_SUB}">小文字</button>
+            <button type="button" data-op="title" class="${CLS_BTN_SUB}">Title Case</button>
+            <button type="button" data-op="trimLines" class="${CLS_BTN_SUB}">行頭末空白削除</button>
+            <button type="button" data-op="removeEmpty" class="${CLS_BTN_SUB}">空行削除</button>
+            <button type="button" data-op="joinLines" class="${CLS_BTN_SUB}">1行に結合</button>
+            <button type="button" data-op="sortAsc" class="${CLS_BTN_SUB}">昇順ソート</button>
+            <button type="button" data-op="sortDesc" class="${CLS_BTN_SUB}">降順ソート</button>
+            <button type="button" data-op="dedupe" class="${CLS_BTN_SUB}">重複行削除</button>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <span id="tf-status" class="text-xs text-slate-500">ボタンを押すと即時変換されます</span>
+            <div class="flex gap-2"><button type="button" id="tf-copy" class="${CLS_BTN_PRIMARY}">コピー</button><button type="button" id="tf-clear" class="${CLS_BTN_SUB}">クリア</button></div>
+          </div>
+        </div>`;
+        const input = el.querySelector('#tf-input'), status = el.querySelector('#tf-status');
+        const ops = {
+          toHalf: s => s.replace(/[Ａ-Ｚａ-ｚ０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/　/g, ' '),
+          toFull: s => s.replace(/[A-Za-z0-9]/g, c => String.fromCharCode(c.charCodeAt(0) + 0xFEE0)).replace(/ /g, '　'),
+          upper: s => s.toUpperCase(), lower: s => s.toLowerCase(),
+          title: s => s.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()),
+          trimLines: s => s.split(/\r?\n/).map(l => l.trim()).join('\n'),
+          removeEmpty: s => s.split(/\r?\n/).filter(l => l.trim() !== '').join('\n'),
+          joinLines: s => s.split(/\r?\n/).map(l => l.trim()).filter(Boolean).join(' '),
+          sortAsc: s => s.split(/\r?\n/).sort((a, b) => a.localeCompare(b, 'ja')).join('\n'),
+          sortDesc: s => s.split(/\r?\n/).sort((a, b) => b.localeCompare(a, 'ja')).join('\n'),
+          dedupe: s => [...new Set(s.split(/\r?\n/))].join('\n')
+        };
+        el.querySelectorAll('[data-op]').forEach(btn => btn.addEventListener('click', () => {
+          if (!input.value) { showToast('テキストを入力してください', 'error'); return; }
+          input.value = ops[btn.dataset.op](input.value); status.textContent = `「${btn.textContent}」を適用しました`;
+        }));
+        el.querySelector('#tf-copy').addEventListener('click', () => copyText(input.value));
+        el.querySelector('#tf-clear').addEventListener('click', () => { input.value = ''; status.textContent = 'クリアしました'; });
+      },
+
+      // --- 3. 差分比較（Diff） ---
+      text_diff(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div><label class="text-xs text-slate-500 mb-1 block">変更前</label><textarea id="diff-a" rows="6" class="${CLS_INPUT} font-mono text-xs"></textarea></div>
+            <div><label class="text-xs text-slate-500 mb-1 block">変更後</label><textarea id="diff-b" rows="6" class="${CLS_INPUT} font-mono text-xs"></textarea></div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button type="button" id="diff-run" class="${CLS_BTN_PRIMARY}">差分を比較</button>
+            <div id="diff-summary" class="text-xs font-medium"></div>
+          </div>
+          <div id="diff-out" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 font-mono text-xs overflow-x-auto max-h-96 overflow-y-auto divide-y divide-slate-200/60 dark:divide-slate-800/60"></div>
+        </div>`;
+        const aEl = el.querySelector('#diff-a'), bEl = el.querySelector('#diff-b'), out = el.querySelector('#diff-out'), sum = el.querySelector('#diff-summary');
+        function run() {
+          const a = aEl.value.split(/\r?\n/), b = bEl.value.split(/\r?\n/);
+          const m = a.length, n = b.length, dp = Array.from({ length: m + 1 }, () => new Int32Array(n + 1));
+          for (let i = m - 1; i >= 0; i--) for (let j = n - 1; j >= 0; j--) dp[i][j] = a[i] === b[j] ? 1 + dp[i + 1][j + 1] : Math.max(dp[i + 1][j], dp[i][j + 1]);
+          const res = []; let i = 0, j = 0;
+          while (i < m && j < n) {
+            if (a[i] === b[j]) { res.push({ type: 'eq', text: a[i] }); i++; j++; }
+            else if (dp[i + 1][j] >= dp[i][j + 1]) { res.push({ type: 'del', text: a[i++] }); }
+            else { res.push({ type: 'add', text: b[j++] }); }
+          }
+          while (i < m) res.push({ type: 'del', text: a[i++] });
+          while (j < n) res.push({ type: 'add', text: b[j++] });
+          sum.innerHTML = `<span class="text-emerald-600">+${res.filter(d => d.type === 'add').length} 追加</span> / <span class="text-rose-600">-${res.filter(d => d.type === 'del').length} 削除</span>`;
+          out.innerHTML = res.map(d => {
+            const cls = d.type === 'add' ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-200' : d.type === 'del' ? 'bg-rose-50 text-rose-900 dark:bg-rose-950/60 dark:text-rose-200 line-through opacity-85' : 'text-slate-600 dark:text-slate-400';
+            return `<div class="px-3 py-1 whitespace-pre flex gap-3 ${cls}"><span class="select-none opacity-50 w-4 shrink-0">${d.type === 'add' ? '+' : d.type === 'del' ? '-' : ' '}</span><span>${escapeHtml(d.text || ' ')}</span></div>`;
+          }).join('');
+        }
+        el.querySelector('#diff-run').addEventListener('click', run);
+        aEl.value = 'りんご\nみかん\nバナナ\nぶどう'; bEl.value = 'りんご\nもも\nバナナ\nぶどう\nいちご'; run();
+      },
+
+      // --- 4. Markdown プレビュー ---
+      markdown(el) {
+        el.innerHTML = `<div class="space-y-3">
+          <div class="flex gap-2 justify-end">
+            <button type="button" id="md-copy-html" class="${CLS_BTN_SUB}">HTMLコピー</button>
+            <button type="button" id="md-copy-md" class="${CLS_BTN_SUB}">MDコピー</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <textarea id="md-in" rows="13" class="${CLS_INPUT} font-mono text-xs leading-relaxed"></textarea>
+            <div id="md-out" class="md-preview p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/50 overflow-y-auto max-h-96 text-sm"></div>
+          </div>
+        </div>`;
+        const input = el.querySelector('#md-in'), out = el.querySelector('#md-out');
+        const inlineMd = s => escapeHtml(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+        function parseMd(src) {
+          const lines = src.replace(/\r\n/g, '\n').split('\n'); let html = '', inCode = false, inUl = false, inOl = false, buf = [];
+          const close = () => { if (inUl) { html += '</ul>'; inUl = false; } if (inOl) { html += '</ol>'; inOl = false; } };
+          for (const line of lines) {
+            if (line.startsWith('```')) { if (!inCode) { close(); inCode = true; buf = []; } else { html += `<pre><code>${escapeHtml(buf.join('\n'))}</code></pre>`; inCode = false; } continue; }
+            if (inCode) { buf.push(line); continue; }
+            if (/^---+$/.test(line.trim())) { close(); html += '<hr />'; }
+            else if (line.startsWith('### ')) { close(); html += `<h3>${inlineMd(line.slice(4))}</h3>`; }
+            else if (line.startsWith('## ')) { close(); html += `<h2>${inlineMd(line.slice(3))}</h2>`; }
+            else if (line.startsWith('# ')) { close(); html += `<h1>${inlineMd(line.slice(2))}</h1>`; }
+            else if (line.startsWith('> ')) { close(); html += `<blockquote>${inlineMd(line.slice(2))}</blockquote>`; }
+            else if (/^[-*] /.test(line)) { if (inOl) { html += '</ol>'; inOl = false; } if (!inUl) { html += '<ul>'; inUl = true; } html += `<li>${inlineMd(line.slice(2))}</li>`; }
+            else if (/^\d+\. /.test(line)) { if (inUl) { html += '</ul>'; inUl = false; } if (!inOl) { html += '<ol>'; inOl = true; } html += `<li>${inlineMd(line.replace(/^\d+\. /, ''))}</li>`; }
+            else if (line.trim() === '') close();
+            else { close(); html += `<p>${inlineMd(line)}</p>`; }
+          }
+          close(); if (inCode) html += `<pre><code>${escapeHtml(buf.join('\n'))}</code></pre>`; return html;
+        }
+        input.value = `# ToolBox 50\n\n**太字**や*斜体*、\`code\`に対応。\n\n- リスト1\n- リスト2\n\n> 引用ブロック`;
+        input.addEventListener('input', () => out.innerHTML = parseMd(input.value));
+        el.querySelector('#md-copy-html').addEventListener('click', () => copyText(out.innerHTML, 'HTMLをコピーしました'));
+        el.querySelector('#md-copy-md').addEventListener('click', () => copyText(input.value, 'Markdownをコピーしました'));
+        out.innerHTML = parseMd(input.value);
+      },
+
+      // --- 5. 文字・単語出現頻度 (NEW) ---
+      word_freq(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <textarea id="wf-in" rows="5" placeholder="分析したい文章を入力..." class="${CLS_INPUT}">りんご みかん りんご バナナ りんご みかん ぶどう バナナ</textarea>
+          <div class="flex gap-2">
+            <button type="button" id="wf-word" class="${CLS_BTN_PRIMARY}">単語ごと（空白区切）</button>
+            <button type="button" id="wf-char" class="${CLS_BTN_SUB}">文字ごと</button>
+          </div>
+          <div id="wf-out" class="space-y-2 max-h-80 overflow-y-auto"></div>
+        </div>`;
+        let mode = 'word';
+        const inp = el.querySelector('#wf-in'), out = el.querySelector('#wf-out');
+        function run() {
+          const map = new Map();
+          const items = mode === 'word' ? inp.value.trim().split(/\s+/).filter(Boolean) : [...inp.value.replace(/\s+/g, '')];
+          for (const k of items) map.set(k, (map.get(k) || 0) + 1);
+          const sorted = [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30);
+          const max = sorted[0] ? sorted[0][1] : 1;
+          out.innerHTML = sorted.length ? sorted.map(([k, v]) => `<div class="flex items-center gap-3 text-xs"><span class="w-28 truncate font-mono font-medium">${escapeHtml(k)}</span><div class="flex-1 h-4 bg-slate-100 dark:bg-slate-800 rounded overflow-hidden"><div class="h-full bg-indigo-500 rounded" style="width:${(v/max)*100}%"></div></div><span class="w-10 text-right font-bold tabular-nums">${v}</span></div>`).join('') : '<p class="text-xs text-slate-400">データがありません</p>';
+        }
+        el.querySelector('#wf-word').addEventListener('click', () => { mode = 'word'; el.querySelector('#wf-word').className = CLS_BTN_PRIMARY; el.querySelector('#wf-char').className = CLS_BTN_SUB; run(); });
+        el.querySelector('#wf-char').addEventListener('click', () => { mode = 'char'; el.querySelector('#wf-char').className = CLS_BTN_PRIMARY; el.querySelector('#wf-word').className = CLS_BTN_SUB; run(); });
+        inp.addEventListener('input', run); run();
+      },
+
+      // --- 6. ひらがな⇄カタカナ・ローマ字 (NEW) ---
+      kana_conv(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <textarea id="kc-in" rows="5" placeholder="ひらがな または カタカナを入力..." class="${CLS_INPUT}">こんにちは、ツールボックス！</textarea>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="kc-to-kata" class="${CLS_BTN_PRIMARY}">→ カタカナ</button>
+            <button type="button" id="kc-to-hira" class="${CLS_BTN_SUB}">→ ひらがな</button>
+            <button type="button" id="kc-copy" class="${CLS_BTN_SUB} ml-auto">コピー</button>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 text-xs text-slate-500">ローマ字近似変換: <span id="kc-romaji" class="font-mono text-slate-900 dark:text-slate-100 ml-1"></span></div>
+        </div>`;
+        const inp = el.querySelector('#kc-in'), rom = el.querySelector('#kc-romaji');
+        const MAP = { 'あ':'a','い':'i','う':'u','え':'e','お':'o','か':'ka','き':'ki','く':'ku','け':'ke','こ':'ko','さ':'sa','し':'shi','す':'su','せ':'se','そ':'so','た':'ta','ち':'chi','つ':'tsu','て':'te','と':'to','な':'na','に':'ni','ぬ':'nu','ね':'ne','の':'no','は':'ha','ひ':'hi','ふ':'fu','へ':'he','ほ':'ho','ま':'ma','み':'mi','む':'mu','め':'me','も':'mo','や':'ya','ゆ':'yu','よ':'yo','ら':'ra','り':'ri','る':'ru','れ':'re','ろ':'ro','わ':'wa','を':'wo','ん':'n','が':'ga','ぎ':'gi','ぐ':'gu','げ':'ge','ご':'go','ざ':'za','じ':'ji','ず':'zu','ぜ':'ze','ぞ':'zo','だ':'da','ぢ':'ji','づ':'zu','で':'de','ど':'do','ば':'ba','び':'bi','ぶ':'bu','べ':'be','ぼ':'bo','ぱ':'pa','ぴ':'pi','ぷ':'pu','ぺ':'pe','ぽ':'po','きゃ':'kya','きゅ':'kyu','きょ':'kyo','しゃ':'sha','しゅ':'shu','しょ':'sho','ちゃ':'cha','ちゅ':'chu','ちょ':'cho','にゃ':'nya','にゅ':'nyu','にょ':'nyo','ー':'-' };
+        function toHira(s) { return s.replace(/[\u30A1-\u30F6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)); }
+        function toRomaji(s) {
+          const h = toHira(s); let res = '';
+          for (let i = 0; i < h.length; i++) {
+            if (h[i] === 'っ' && i + 1 < h.length && MAP[h[i + 1]]) { res += MAP[h[i + 1]][0]; continue; }
+            if (i + 1 < h.length && MAP[h.slice(i, i + 2)]) { res += MAP[h.slice(i, i + 2)]; i++; continue; }
+            res += MAP[h[i]] || h[i];
+          }
+          return res;
+        }
+        el.querySelector('#kc-to-kata').addEventListener('click', () => { inp.value = inp.value.replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60)); rom.textContent = toRomaji(inp.value); });
+        el.querySelector('#kc-to-hira').addEventListener('click', () => { inp.value = toHira(inp.value); rom.textContent = toRomaji(inp.value); });
+        el.querySelector('#kc-copy').addEventListener('click', () => copyText(inp.value));
+        inp.addEventListener('input', () => rom.textContent = toRomaji(inp.value));
+        rom.textContent = toRomaji(inp.value);
+      },
+
+      // --- 7. 行番号・接頭辞／接尾辞 (NEW) ---
+      line_num(el) {
+        el.innerHTML = `<div class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div><label class="text-xs text-slate-500 block mb-1">接頭辞（Prefix）</label><input id="ln-pre" type="text" value="- " class="${CLS_INPUT}" /></div>
+            <div><label class="text-xs text-slate-500 block mb-1">接尾辞（Suffix）</label><input id="ln-suf" type="text" value="" class="${CLS_INPUT}" /></div>
+            <label class="flex items-center gap-2 text-xs pt-5 cursor-pointer"><input id="ln-num" type="checkbox" class="accent-indigo-600" /> 行番号を付ける (1. )</label>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <textarea id="ln-in" rows="7" class="${CLS_INPUT} font-mono text-xs">りんご\nみかん\nバナナ</textarea>
+            <textarea id="ln-out" rows="7" readonly class="${CLS_INPUT} font-mono text-xs"></textarea>
+          </div>
+          <div class="flex justify-end"><button type="button" id="ln-copy" class="${CLS_BTN_PRIMARY}">結果をコピー</button></div>
+        </div>`;
+        const pre = el.querySelector('#ln-pre'), suf = el.querySelector('#ln-suf'), num = el.querySelector('#ln-num'), inp = el.querySelector('#ln-in'), out = el.querySelector('#ln-out');
+        function run() {
+          out.value = inp.value.split(/\r?\n/).map((l, i) => `${num.checked ? `${i + 1}. ` : ''}${pre.value}${l}${suf.value}`).join('\n');
+        }
+        [pre, suf, num, inp].forEach(x => x.addEventListener('input', run));
+        el.querySelector('#ln-copy').addEventListener('click', () => copyText(out.value));
+        run();
+      },
+
+      // --- 8. ダミーテキスト生成 (NEW) ---
+      lorem(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <div class="flex flex-wrap items-center gap-3">
+            <select id="lr-lang" class="${CLS_INPUT} w-40"><option value="ja">日本語</option><option value="en">英語 (Lorem)</option></select>
+            <div class="flex items-center gap-2 text-xs"><span>段落数:</span><input id="lr-n" type="number" min="1" max="10" value="3" class="${CLS_INPUT} w-20" /></div>
+            <button type="button" id="lr-gen" class="${CLS_BTN_PRIMARY}">生成</button>
+            <button type="button" id="lr-copy" class="${CLS_BTN_SUB}">コピー</button>
+          </div>
+          <textarea id="lr-out" rows="9" readonly class="${CLS_INPUT} leading-relaxed"></textarea>
+        </div>`;
+        const JA = 'あのイーハトーヴォのすきとおった風、夏でも底に冷たさをもつ青いそら、うつくしい森で飾られたモリーオ市、郊外のぎらぎらひかる草の波。この文章はレイアウト確認用のダミーテキストです。文字数や行間のバランスを調整する際にご活用ください。';
+        const EN = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.';
+        const out = el.querySelector('#lr-out');
+        function gen() {
+          const lang = el.querySelector('#lr-lang').value;
+          const n = Math.min(10, Math.max(1, Number(el.querySelector('#lr-n').value) || 3));
+          out.value = Array.from({ length: n }, () => lang === 'ja' ? JA : EN).join('\n\n');
+        }
+        el.querySelector('#lr-gen').addEventListener('click', gen);
+        el.querySelector('#lr-copy').addEventListener('click', () => copyText(out.value));
+        gen();
+      },
+
+      // --- 9. 半角カナ⇄全角カナ変換 (NEW) ---
+      zen_han_kana(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <textarea id="zh-in" rows="5" class="${CLS_INPUT}">ｶﾞｷﾞｸﾞｹﾞｺﾞ ﾊﾟﾋﾟﾌﾟﾍﾟﾎﾟ ｱｲｳｴｵ</textarea>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="zh-to-zen" class="${CLS_BTN_PRIMARY}">半角カナ → 全角カナ</button>
+            <button type="button" id="zh-to-han" class="${CLS_BTN_SUB}">全角カナ → 半角カナ</button>
+            <button type="button" id="zh-copy" class="${CLS_BTN_SUB} ml-auto">コピー</button>
+          </div>
+        </div>`;
+        const KANA_MAP = {'ｶﾞ':'ガ','ｷﾞ':'ギ','ｸﾞ':'グ','ｹﾞ':'ゲ','ｺﾞ':'ゴ','ｻﾞ':'ザ','ｼﾞ':'ジ','ｽﾞ':'ズ','ｾﾞ':'ゼ','ｿﾞ':'ゾ','ﾀﾞ':'ダ','ﾁﾞ':'ヂ','ﾂﾞ':'ヅ','ﾃﾞ':'デ','ﾄﾞ':'ド','ﾊﾞ':'バ','ﾋﾞ':'ビ','ﾌﾞ':'ブ','ﾍﾞ':'ベ','ﾎﾞ':'ボ','ﾊﾟ':'パ','ﾋﾟ':'ピ','ﾌﾟ':'プ','ﾍﾟ':'ペ','ﾎﾟ':'ポ','ｳﾞ':'ヴ','ﾜﾞ':'ヷ','ｦﾞ':'ヺ','ｱ':'ア','ｲ':'イ','ｳ':'ウ','ｴ':'エ','ｵ':'オ','ｶ':'カ','ｷ':'キ','ｸ':'ク','ｹ':'ケ','ｺ':'コ','ｻ':'サ','ｼ':'シ','ｽ':'ス','ｾ':'セ','ｿ':'ソ','ﾀ':'タ','ﾁ':'チ','ﾂ':'ツ','ﾃ':'テ','ﾄ':'ト','ﾅ':'ナ','ﾆ':'ニ','ﾇ':'ヌ','ﾈ':'ネ','ﾉ':'ノ','ﾊ':'ハ','ﾋ':'ヒ','ﾌ':'フ','ﾍ':'ヘ','ﾎ':'ホ','ﾏ':'マ','ﾐ':'ミ','ﾑ':'ム','ﾒ':'メ','ﾓ':'モ','ﾔ':'ヤ','ﾕ':'ユ','ﾖ':'ヨ','ﾗ':'ラ','ﾘ':'リ','ﾙ':'ル','ﾚ':'レ','ﾛ':'ロ','ﾜ':'ワ','ｦ':'ヲ','ﾝ':'ン','ｧ':'ァ','ｨ':'ィ','ｩ':'ゥ','ｪ':'ェ','ｫ':'ォ','ｯ':'ッ','ｬ':'ャ','ｭ':'ュ','ｮ':'ョ','｡':'。','｢':'「','｣':'」','､':'、','･':'・','ｰ':'ー'};
+        const REV = Object.fromEntries(Object.entries(KANA_MAP).map(([k, v]) => [v, k]));
+        const regHan = new RegExp(`(${Object.keys(KANA_MAP).sort((a,b)=>b.length-a.length).join('|')})`, 'g');
+        const regZen = new RegExp(`(${Object.keys(REV).join('|')})`, 'g');
+        const inp = el.querySelector('#zh-in');
+        el.querySelector('#zh-to-zen').addEventListener('click', () => { inp.value = inp.value.replace(regHan, m => KANA_MAP[m]); });
+        el.querySelector('#zh-to-han').addEventListener('click', () => { inp.value = inp.value.replace(regZen, m => REV[m]); });
+        el.querySelector('#zh-copy').addEventListener('click', () => copyText(inp.value));
+      },
+
+      // --- 10. URL・メール・数値抽出 (NEW) ---
+      extract_info(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <textarea id="ex-in" rows="5" class="${CLS_INPUT}">サイト https://example.com や mail@test.jp 、電話 03-1234-5678 、合計 12800円。</textarea>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-ex="url" class="${CLS_BTN_PRIMARY}">URL抽出</button>
+            <button type="button" data-ex="email" class="${CLS_BTN_SUB}">メール抽出</button>
+            <button type="button" data-ex="tel" class="${CLS_BTN_SUB}">電話番号抽出</button>
+            <button type="button" data-ex="num" class="${CLS_BTN_SUB}">数値抽出</button>
+            <button type="button" id="ex-copy" class="${CLS_BTN_SUB} ml-auto">結果をコピー</button>
+          </div>
+          <textarea id="ex-out" rows="5" readonly class="${CLS_INPUT} font-mono text-xs"></textarea>
+        </div>`;
+        const inp = el.querySelector('#ex-in'), out = el.querySelector('#ex-out');
+        const PATS = { url: /https?:\/\/[^\s"'<>]+/g, email: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, tel: /0\d{1,4}-?\d{1,4}-?\d{4}/g, num: /-?\d+(?:\.\d+)?/g };
+        function run(k) {
+          const m = [...new Set(inp.value.match(PATS[k]) || [])];
+          out.value = m.length ? m.join('\n') : '一致する項目はありませんでした';
+        }
+        el.querySelectorAll('[data-ex]').forEach(b => b.addEventListener('click', () => {
+          el.querySelectorAll('[data-ex]').forEach(x => x.className = CLS_BTN_SUB); b.className = CLS_BTN_PRIMARY; run(b.dataset.ex);
+        }));
+        el.querySelector('#ex-copy').addEventListener('click', () => copyText(out.value));
+        run('url');
+      },
+
+      // --- 11. JSON フォーマッター ---
+      json_fmt(el) {
+        el.innerHTML = `<div class="space-y-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="jf-pretty2" class="${CLS_BTN_PRIMARY}">整形 (2)</button>
+            <button type="button" id="jf-pretty4" class="${CLS_BTN_SUB}">整形 (4)</button>
+            <button type="button" id="jf-min" class="${CLS_BTN_SUB}">圧縮</button>
+            <button type="button" id="jf-copy" class="${CLS_BTN_SUB} ml-auto">コピー</button>
+          </div>
+          <div id="jf-status" class="text-xs px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800">JSONを入力してください</div>
+          <textarea id="jf-in" rows="11" class="${CLS_INPUT} font-mono text-xs">{"app":"ToolBox 50","count":50,"ok":true}</textarea>
+        </div>`;
+        const inp = el.querySelector('#jf-in'), st = el.querySelector('#jf-status');
+        function fmt(sp) {
+          try { const p = JSON.parse(inp.value); inp.value = JSON.stringify(p, null, sp); st.className = 'text-xs px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'; st.textContent = `有効なJSONです（${inp.value.length} 文字）`; }
+          catch (e) { st.className = 'text-xs px-3 py-2 rounded-xl bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'; st.textContent = `構文エラー: ${e.message}`; }
+        }
+        el.querySelector('#jf-pretty2').addEventListener('click', () => fmt(2));
+        el.querySelector('#jf-pretty4').addEventListener('click', () => fmt(4));
+        el.querySelector('#jf-min').addEventListener('click', () => fmt(0));
+        el.querySelector('#jf-copy').addEventListener('click', () => copyText(inp.value));
+        fmt(2);
+      },
+
+      // --- 12. パスワード生成 ---
+      pw_gen(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
+            <div><div class="flex justify-between text-xs mb-1"><span>長さ</span><span id="pw-lv" class="font-bold text-indigo-600">16 文字</span></div><input id="pw-l" type="range" min="6" max="64" value="16" class="w-full accent-indigo-600" /></div>
+            <div class="flex flex-wrap gap-3 text-xs">
+              <label class="flex items-center gap-1"><input id="pw-u" type="checkbox" checked class="accent-indigo-600" />大文字</label>
+              <label class="flex items-center gap-1"><input id="pw-lo" type="checkbox" checked class="accent-indigo-600" />小文字</label>
+              <label class="flex items-center gap-1"><input id="pw-n" type="checkbox" checked class="accent-indigo-600" />数字</label>
+              <label class="flex items-center gap-1"><input id="pw-s" type="checkbox" checked class="accent-indigo-600" />記号</label>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2"><span id="pw-st" class="text-xs font-semibold"></span><button type="button" id="pw-re" class="${CLS_BTN_PRIMARY}">再生成</button></div>
+          <div id="pw-list" class="space-y-2"></div>
+        </div>`;
+        function gen() {
+          const len = Number(el.querySelector('#pw-l').value); el.querySelector('#pw-lv').textContent = `${len} 文字`;
+          let cs = ''; if (el.querySelector('#pw-u').checked) cs += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'; if (el.querySelector('#pw-lo').checked) cs += 'abcdefghijklmnopqrstuvwxyz'; if (el.querySelector('#pw-n').checked) cs += '0123456789'; if (el.querySelector('#pw-s').checked) cs += '!@#$%^&*()-_=+?';
+          if (!cs) { el.querySelector('#pw-list').innerHTML = '<div class="text-xs text-rose-500">1つ以上選択してください</div>'; return; }
+          el.querySelector('#pw-st').textContent = `強度エントロピー: 約 ${Math.round(len * Math.log2(cs.length))} bit`;
+          const pws = Array.from({ length: 5 }, () => { const a = new Uint32Array(len); crypto.getRandomValues(a); return [...a].map(x => cs[x % cs.length]).join(''); });
+          el.querySelector('#pw-list').innerHTML = pws.map(p => `<div class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70"><code class="flex-1 text-sm font-mono break-all">${escapeHtml(p)}</code><button type="button" data-cp="${escapeHtml(p)}" class="${CLS_BTN_SUB} py-1 px-2.5">コピー</button></div>`).join('');
+          el.querySelectorAll('[data-cp]').forEach(b => b.addEventListener('click', () => copyText(b.dataset.cp)));
+        }
+        el.querySelectorAll('input').forEach(i => i.addEventListener('input', gen));
+        el.querySelector('#pw-re').addEventListener('click', gen); gen();
+      },
+
+      // --- 13. Base64 / URL 変換 ---
+      codec(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <div class="flex gap-2"><button type="button" id="cd-b64" class="${CLS_BTN_PRIMARY}">Base64</button><button type="button" id="cd-url" class="${CLS_BTN_SUB}">URL</button></div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <textarea id="cd-p" rows="6" placeholder="通常テキスト" class="${CLS_INPUT} font-mono text-xs"></textarea>
+            <textarea id="cd-e" rows="6" placeholder="変換済み文字列" class="${CLS_INPUT} font-mono text-xs"></textarea>
+          </div><div id="cd-err" class="text-xs text-rose-500"></div>
+        </div>`;
+        let mode = 'b64'; const p = el.querySelector('#cd-p'), e = el.querySelector('#cd-e'), err = el.querySelector('#cd-err');
+        const enc = () => { err.textContent = ''; try { e.value = mode === 'b64' ? btoa(String.fromCharCode(...new TextEncoder().encode(p.value))) : encodeURIComponent(p.value); } catch (x) { err.textContent = x.message; } };
+        const dec = () => { err.textContent = ''; try { p.value = mode === 'b64' ? (e.value ? new TextDecoder().decode(Uint8Array.from(atob(e.value.trim()), c => c.charCodeAt(0))) : '') : decodeURIComponent(e.value); } catch (x) { err.textContent = 'デコードエラー'; } };
+        p.addEventListener('input', enc); e.addEventListener('input', dec);
+        el.querySelector('#cd-b64').addEventListener('click', () => { mode = 'b64'; el.querySelector('#cd-b64').className = CLS_BTN_PRIMARY; el.querySelector('#cd-url').className = CLS_BTN_SUB; enc(); });
+        el.querySelector('#cd-url').addEventListener('click', () => { mode = 'url'; el.querySelector('#cd-url').className = CLS_BTN_PRIMARY; el.querySelector('#cd-b64').className = CLS_BTN_SUB; enc(); });
+      },
+
+      // --- 14. 正規表現テスター ---
+      regex(el) {
+        el.innerHTML = `<div class="space-y-3">
+          <div class="flex gap-2"><input id="rx-p" value="\\d{2,4}-\\d{2,4}-\\d{4}" class="${CLS_INPUT} font-mono text-xs flex-1" /><input id="rx-f" value="g" class="${CLS_INPUT} font-mono text-xs w-16" /></div>
+          <textarea id="rx-t" rows="4" class="${CLS_INPUT} font-mono text-xs">電話: 03-1234-5678 / 090-9876-5432</textarea>
+          <div id="rx-c" class="text-xs font-semibold text-indigo-600"></div>
+          <div id="rx-out" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 font-mono text-xs whitespace-pre-wrap border border-slate-200 dark:border-slate-800"></div>
+        </div>`;
+        function run() {
+          const t = el.querySelector('#rx-t').value;
+          try {
+            const rx = new RegExp(el.querySelector('#rx-p').value, el.querySelector('#rx-f').value.includes('g') ? el.querySelector('#rx-f').value : el.querySelector('#rx-f').value + 'g');
+            let out = '', last = 0, cnt = 0, m;
+            while ((m = rx.exec(t)) !== null && cnt < 200) {
+              if (!m[0].length) { rx.lastIndex++; continue; }
+              out += escapeHtml(t.slice(last, m.index)) + `<mark class="bg-amber-200 dark:bg-amber-500/40 rounded px-0.5">${escapeHtml(m[0])}</mark>`;
+              last = m.index + m[0].length; cnt++;
+            }
+            el.querySelector('#rx-out').innerHTML = out + escapeHtml(t.slice(last));
+            el.querySelector('#rx-c').textContent = `${cnt} 件マッチ`;
+          } catch (e) { el.querySelector('#rx-c').textContent = `エラー: ${e.message}`; }
+        }
+        el.querySelectorAll('input, textarea').forEach(x => x.addEventListener('input', run)); run();
+      },
+
+      // --- 15. ハッシュ値生成 (NEW) ---
+      hash_gen(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <div class="flex flex-wrap gap-2 items-center">
+            <select id="hg-alg" class="${CLS_INPUT} w-40"><option value="SHA-256">SHA-256</option><option value="SHA-384">SHA-384</option><option value="SHA-512">SHA-512</option><option value="SHA-1">SHA-1</option></select>
+            <button type="button" id="hg-copy" class="${CLS_BTN_SUB}">コピー</button>
+          </div>
+          <textarea id="hg-in" rows="4" class="${CLS_INPUT}" placeholder="ハッシュ化したい文字列を入力...">Hello ToolBox 50</textarea>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 font-mono text-xs break-all" id="hg-out"></div>
+        </div>`;
+        const alg = el.querySelector('#hg-alg'), inp = el.querySelector('#hg-in'), out = el.querySelector('#hg-out');
+        async function calc() {
+          try {
+            const buf = await crypto.subtle.digest(alg.value, new TextEncoder().encode(inp.value));
+            out.textContent = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+          } catch (e) { out.textContent = 'この環境ではWeb Crypto APIが利用できません'; }
+        }
+        alg.addEventListener('change', calc); inp.addEventListener('input', calc);
+        el.querySelector('#hg-copy').addEventListener('click', () => copyText(out.textContent)); calc();
+      },
+
+      // --- 16. UUID v4 一括生成 (NEW) ---
+      uuid_gen(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <span>個数:</span><input id="uu-n" type="number" min="1" max="20" value="5" class="${CLS_INPUT} w-20" />
+            <label class="flex items-center gap-1"><input id="uu-up" type="checkbox" class="accent-indigo-600" />大文字</label>
+            <label class="flex items-center gap-1"><input id="uu-nh" type="checkbox" class="accent-indigo-600" />ハイフンなし</label>
+            <button type="button" id="uu-gen" class="${CLS_BTN_PRIMARY}">生成</button>
+            <button type="button" id="uu-all" class="${CLS_BTN_SUB}">全件コピー</button>
+          </div>
+          <div id="uu-out" class="space-y-1.5 font-mono text-xs"></div>
+        </div>`;
+        let last = [];
+        function mk() {
+          if (crypto.randomUUID) return crypto.randomUUID();
+          return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16); });
+        }
+        function gen() {
+          const n = Math.min(20, Math.max(1, Number(el.querySelector('#uu-n').value) || 5));
+          const up = el.querySelector('#uu-up').checked, nh = el.querySelector('#uu-nh').checked;
+          last = Array.from({ length: n }, () => { let s = mk(); if (nh) s = s.replace(/-/g, ''); return up ? s.toUpperCase() : s; });
+          el.querySelector('#uu-out').innerHTML = last.map(u => `<div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-50 dark:bg-slate-800/70"><span>${u}</span><button type="button" data-cp="${u}" class="${CLS_BTN_SUB} py-1 px-2 text-[11px]">コピー</button></div>`).join('');
+          el.querySelectorAll('[data-cp]').forEach(b => b.addEventListener('click', () => copyText(b.dataset.cp)));
+        }
+        el.querySelector('#uu-gen').addEventListener('click', gen);
+        el.querySelector('#uu-all').addEventListener('click', () => copyText(last.join('\n')));
+        gen();
+      },
+
+      // --- 17. JWT デコーダー (NEW) ---
+      jwt_dec(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <textarea id="jw-in" rows="4" class="${CLS_INPUT} font-mono text-xs" placeholder="eyJhbGci...">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IlRvb2xCb3ggNTAiLCJpYXQiOjE3MzUyNDAwMDB9.signature</textarea>
+          <div id="jw-err" class="text-xs text-rose-500"></div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div><div class="text-xs font-semibold text-slate-500 mb-1">Header</div><pre id="jw-h" class="p-3 rounded-xl bg-slate-900 text-emerald-300 text-xs overflow-x-auto"></pre></div>
+            <div><div class="text-xs font-semibold text-slate-500 mb-1">Payload</div><pre id="jw-p" class="p-3 rounded-xl bg-slate-900 text-sky-300 text-xs overflow-x-auto"></pre></div>
+          </div>
+        </div>`;
+        const b64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0)))); };
+        function dec() {
+          el.querySelector('#jw-err').textContent = '';
+          const parts = el.querySelector('#jw-in').value.trim().split('.');
+          if (parts.length < 2) { el.querySelector('#jw-err').textContent = '有効なJWT形式ではありません'; return; }
+          try {
+            el.querySelector('#jw-h').textContent = JSON.stringify(b64u(parts[0]), null, 2);
+            el.querySelector('#jw-p').textContent = JSON.stringify(b64u(parts[1]), null, 2);
+          } catch (e) { el.querySelector('#jw-err').textContent = 'デコード失敗: ' + e.message; }
+        }
+        el.querySelector('#jw-in').addEventListener('input', dec); dec();
+      },
+
+      // --- 18. CSV ⇄ JSON 変換 (NEW) ---
+      csv_json(el) {
+        el.innerHTML = `<div class="space-y-3">
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="cj-to-json" class="${CLS_BTN_PRIMARY}">CSV → JSON</button>
+            <button type="button" id="cj-to-csv" class="${CLS_BTN_SUB}">JSON → CSV</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <textarea id="cj-csv" rows="8" class="${CLS_INPUT} font-mono text-xs">name,price,category\nりんご,150,果物\nコーヒー,380,飲料</textarea>
+            <textarea id="cj-json" rows="8" class="${CLS_INPUT} font-mono text-xs"></textarea>
+          </div>
+        </div>`;
+        const csvEl = el.querySelector('#cj-csv'), jsonEl = el.querySelector('#cj-json');
+        function toJson() {
+          const lines = csvEl.value.trim().split(/\r?\n/).filter(Boolean);
+          if (!lines.length) return;
+          const headers = lines[0].split(',').map(s => s.trim());
+          const rows = lines.slice(1).map(l => {
+            const cols = l.split(',').map(s => s.trim());
+            return Object.fromEntries(headers.map((h, i) => [h, cols[i] ?? '']));
+          });
+          jsonEl.value = JSON.stringify(rows, null, 2);
+        }
+        function toCsv() {
+          try {
+            const arr = JSON.parse(jsonEl.value);
+            if (!Array.isArray(arr) || !arr.length) return;
+            const keys = Object.keys(arr[0]);
+            csvEl.value = [keys.join(','), ...arr.map(r => keys.map(k => r[k] ?? '').join(','))].join('\n');
+          } catch (e) { showToast('JSON形式を確認してください', 'error'); }
+        }
+        el.querySelector('#cj-to-json').addEventListener('click', toJson);
+        el.querySelector('#cj-to-csv').addEventListener('click', toCsv);
+        toJson();
+      },
+
+      // --- 19. 進数変換 (NEW) ---
+      base_conv(el) {
+        el.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="text-xs text-slate-500 block mb-1">10進数 (DEC)</label><input id="bc-10" type="text" value="255" class="${CLS_INPUT} font-mono" /></div>
+          <div><label class="text-xs text-slate-500 block mb-1">16進数 (HEX)</label><input id="bc-16" type="text" class="${CLS_INPUT} font-mono" /></div>
+          <div><label class="text-xs text-slate-500 block mb-1">2進数 (BIN)</label><input id="bc-2" type="text" class="${CLS_INPUT} font-mono" /></div>
+          <div><label class="text-xs text-slate-500 block mb-1">8進数 (OCT)</label><input id="bc-8" type="text" class="${CLS_INPUT} font-mono" /></div>
+        </div>`;
+        const ids = [10, 16, 2, 8];
+        function updateFrom(base) {
+          const raw = el.querySelector(`#bc-${base}`).value.trim();
+          const n = parseInt(raw, base);
+          if (isNaN(n)) return;
+          ids.forEach(b => { if (b !== base) el.querySelector(`#bc-${b}`).value = n.toString(b).toUpperCase(); });
+        }
+        ids.forEach(b => el.querySelector(`#bc-${b}`).addEventListener('input', () => updateFrom(b)));
+        updateFrom(10);
+      },
+
+      // --- 20. HTMLエスケープ変換 (NEW) ---
+      html_esc(el) {
+        el.innerHTML = `<div class="space-y-3">
+          <div class="flex gap-2">
+            <button type="button" id="he-esc" class="${CLS_BTN_PRIMARY}">エスケープ</button>
+            <button type="button" id="he-unesc" class="${CLS_BTN_SUB}">アンエスケープ</button>
+            <button type="button" id="he-copy" class="${CLS_BTN_SUB} ml-auto">コピー</button>
+          </div>
+          <textarea id="he-in" rows="6" class="${CLS_INPUT} font-mono text-xs">&lt;div class="box"&gt;Hello &amp; World&lt;/div&gt;</textarea>
+        </div>`;
+        const inp = el.querySelector('#he-in');
+        el.querySelector('#he-esc').addEventListener('click', () => { inp.value = escapeHtml(inp.value); });
+        el.querySelector('#he-unesc').addEventListener('click', () => {
+          const ta = document.createElement('textarea'); ta.innerHTML = inp.value; inp.value = ta.value;
+        });
+        el.querySelector('#he-copy').addEventListener('click', () => copyText(inp.value));
+      },
+
+      // --- 21. 割り勘・傾斜計算 ---
+      split_bill(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><label class="text-xs text-slate-500 mb-1 block">合計金額（円）</label><input id="sb-total" type="number" min="0" value="24800" class="${CLS_INPUT}" /></div>
+            <div><label class="text-xs text-slate-500 mb-1 block">端数丸め</label><select id="sb-round" class="${CLS_INPUT}"><option value="1">1円</option><option value="10">10円</option><option value="100" selected>100円</option><option value="500">500円</option><option value="1000">1,000円</option></select></div>
+            <div><label class="text-xs text-slate-500 mb-1 block">均等人数</label><input id="sb-even-n" type="number" min="1" value="5" class="${CLS_INPUT}" /></div>
+          </div>
+          <div id="sb-result" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+        </div>`;
+        function calc() {
+          const t = Math.max(0, Number(el.querySelector('#sb-total').value) || 0);
+          const u = Number(el.querySelector('#sb-round').value) || 1;
+          const n = Math.max(1, Number(el.querySelector('#sb-even-n').value) || 1);
+          const per = Math.ceil((t / n) / u) * u, col = per * n;
+          el.querySelector('#sb-result').innerHTML = `<div class="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/50"><div class="text-xs text-indigo-600">1人あたり</div><div class="text-2xl font-bold">¥${per.toLocaleString()}</div></div><div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70"><div class="text-xs text-slate-500">集金合計</div><div class="text-xl font-bold">¥${col.toLocaleString()}</div></div><div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70"><div class="text-xs text-slate-500">余り</div><div class="text-xl font-bold text-emerald-600">+¥${(col - t).toLocaleString()}</div></div>`;
+        }
+        el.querySelectorAll('input, select').forEach(x => x.addEventListener('input', calc)); calc();
+      },
+
+      // --- 22. 消費税・割引計算 ---
+      tax_discount(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div><label class="text-xs text-slate-500 mb-1 block">金額</label><input id="td-p" type="number" value="3980" class="${CLS_INPUT}" /></div>
+            <div><label class="text-xs text-slate-500 mb-1 block">種別</label><select id="td-t" class="${CLS_INPUT}"><option value="ex">税抜</option><option value="inc">税込</option></select></div>
+            <div><label class="text-xs text-slate-500 mb-1 block">税率(%)</label><select id="td-r" class="${CLS_INPUT}"><option value="10">10%</option><option value="8">8%</option><option value="0">0%</option></select></div>
+            <div><label class="text-xs text-slate-500 mb-1 block">割引(%)</label><input id="td-d" type="number" value="20" class="${CLS_INPUT}" /></div>
+          </div>
+          <div id="td-o" class="p-5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-center"></div>
+        </div>`;
+        function calc() {
+          const p = Math.max(0, Number(el.querySelector('#td-p').value) || 0);
+          const r = Number(el.querySelector('#td-r').value) || 0;
+          const d = Math.min(100, Math.max(0, Number(el.querySelector('#td-d').value) || 0));
+          const ex = el.querySelector('#td-t').value === 'ex' ? p : Math.round(p / (1 + r / 100));
+          const afterEx = Math.round(ex * (1 - d / 100));
+          const afterInc = Math.floor(afterEx * (1 + r / 100));
+          el.querySelector('#td-o').innerHTML = `<div class="text-xs text-slate-500">お支払い税込価格</div><div class="text-3xl font-bold text-indigo-600 dark:text-indigo-400">¥${afterInc.toLocaleString()}</div><div class="text-xs text-slate-500 mt-1">割引後税抜: ¥${afterEx.toLocaleString()} / 消費税: ¥${(afterInc - afterEx).toLocaleString()}</div>`;
+        }
+        el.querySelectorAll('input, select').forEach(x => x.addEventListener('input', calc)); calc();
+      },
+
+      // --- 23. BMI・適正体重計算 ---
+      bmi(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="text-xs text-slate-500 mb-1 block">身長(cm)</label><input id="b-h" type="number" value="170" class="${CLS_INPUT}" /></div>
+            <div><label class="text-xs text-slate-500 mb-1 block">体重(kg)</label><input id="b-w" type="number" value="65" class="${CLS_INPUT}" /></div>
+          </div><div id="b-o" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+        </div>`;
+        function calc() {
+          const h = (Number(el.querySelector('#b-h').value) || 0) / 100, w = Number(el.querySelector('#b-w').value) || 0;
+          if (h <= 0 || w <= 0) return;
+          const bmi = w / (h * h), ideal = 22 * h * h;
+          const lbl = bmi < 18.5 ? '低体重' : bmi < 25 ? '普通体重' : bmi < 30 ? '肥満(1度)' : '肥満(2度以上)';
+          el.querySelector('#b-o').innerHTML = `<div class="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/50"><div class="text-xs text-slate-500">BMI</div><div class="text-2xl font-bold">${bmi.toFixed(1)} (${lbl})</div></div><div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70"><div class="text-xs text-slate-500">適正体重 (22)</div><div class="text-xl font-bold">${ideal.toFixed(1)} kg</div></div><div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70"><div class="text-xs text-slate-500">適正差</div><div class="text-xl font-bold">${(w - ideal > 0 ? '+' : '') + (w - ideal).toFixed(1)} kg</div></div>`;
+        }
+        el.querySelectorAll('input').forEach(x => x.addEventListener('input', calc)); calc();
+      },
+
+      // --- 24. 複利・積立シミュレーター ---
+      compound(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div><label class="text-xs text-slate-500 mb-1 block">元本(万円)</label><input id="cp-i" type="number" value="100" class="${CLS_INPUT}" /></div>
+            <div><label class="text-xs text-slate-500 mb-1 block">毎月(万円)</label><input id="cp-m" type="number" value="3" class="${CLS_INPUT}" /></div>
+            <div><label class="text-xs text-slate-500 mb-1 block">年利(%)</label><input id="cp-r" type="number" step="0.1" value="5" class="${CLS_INPUT}" /></div>
+            <div><label class="text-xs text-slate-500 mb-1 block">年数</label><input id="cp-y" type="number" value="20" class="${CLS_INPUT}" /></div>
+          </div>
+          <div id="cp-s" class="grid grid-cols-3 gap-3"></div>
+          <div class="relative h-60 w-full"><canvas id="cp-c"></canvas></div>
+        </div>`;
+        let chart = null;
+        function calc() {
+          const init = Math.max(0, Number(el.querySelector('#cp-i').value) || 0) * 10000;
+          const mon = Math.max(0, Number(el.querySelector('#cp-m').value) || 0) * 10000;
+          const rate = Math.max(0, Number(el.querySelector('#cp-r').value) || 0) / 100 / 12;
+          const years = Math.min(60, Math.max(1, Math.floor(Number(el.querySelector('#cp-y').value) || 1)));
+          const labels = ['0年'], totals = [Math.round(init / 10000)], prins = [Math.round(init / 10000)];
+          let bal = init, p = init;
+          for (let y = 1; y <= years; y++) { for (let m = 0; m < 12; m++) { bal = bal * (1 + rate) + mon; p += mon; } labels.push(`${y}年`); totals.push(Math.round(bal / 10000)); prins.push(Math.round(p / 10000)); }
+          el.querySelector('#cp-s').innerHTML = `<div class="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/50"><div class="text-[11px] text-slate-500">最終資産</div><div class="text-lg font-bold">${(bal / 10000).toFixed(1)}万円</div></div><div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70"><div class="text-[11px] text-slate-500">元本</div><div class="text-lg font-bold">${(p / 10000).toFixed(1)}万円</div></div><div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40"><div class="text-[11px] text-emerald-600">運用益</div><div class="text-lg font-bold text-emerald-600">+${((bal - p) / 10000).toFixed(1)}万円</div></div>`;
+          if (window.Chart) { if (chart) chart.destroy(); chart = new Chart(el.querySelector('#cp-c'), { type: 'line', data: { labels, datasets: [{ label: '資産総額', data: totals, borderColor: '#6366f1', fill: true, backgroundColor: 'rgba(99,102,241,0.12)' }, { label: '元本', data: prins, borderColor: '#94a3b8', borderDash: [4, 4] }] }, options: { responsive: true, maintainAspectRatio: false } }); }
+        }
+        el.querySelectorAll('input').forEach(x => x.addEventListener('input', calc)); activeCleanup = () => { if (chart) chart.destroy(); }; calc();
+      },
+
+      // --- 25. ローン返済計算 (NEW) ---
+      loan_calc(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><label class="text-xs text-slate-500 block mb-1">借入金額（万円）</label><input id="ln-amt" type="number" value="3000" class="${CLS_INPUT}" /></div>
+            <div><label class="text-xs text-slate-500 block mb-1">年利（%）</label><input id="ln-rate" type="number" step="0.05" value="1.5" class="${CLS_INPUT}" /></div>
+            <div><label class="text-xs text-slate-500 block mb-1">返済年数（年）</label><input id="ln-yrs" type="number" value="35" class="${CLS_INPUT}" /></div>
+          </div><div id="ln-res" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+        </div>`;
+        function calc() {
+          const P = Math.max(0, Number(el.querySelector('#ln-amt').value) || 0) * 10000;
+          const r = (Number(el.querySelector('#ln-rate').value) || 0) / 100 / 12;
+          const n = Math.max(1, Math.floor((Number(el.querySelector('#ln-yrs').value) || 1) * 12));
+          const mPay = r === 0 ? P / n : P * (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+          const total = mPay * n, interest = total - P;
+          el.querySelector('#ln-res').innerHTML = `<div class="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/50"><div class="text-xs text-slate-500">毎月返済額</div><div class="text-2xl font-bold">¥${Math.round(mPay).toLocaleString()}</div></div><div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70"><div class="text-xs text-slate-500">総返済額</div><div class="text-xl font-bold">¥${Math.round(total).toLocaleString()}</div></div><div class="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40"><div class="text-xs text-rose-600">利息総額</div><div class="text-xl font-bold text-rose-600">¥${Math.round(interest).toLocaleString()}</div></div>`;
+        }
+        el.querySelectorAll('input').forEach(x => x.addEventListener('input', calc)); calc();
+      },
+
+      // --- 26. 単価比較 (NEW) ---
+      unit_price(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-2"><div class="text-sm font-bold">商品 A</div><input id="up-pa" type="number" value="298" placeholder="価格(円)" class="${CLS_INPUT}" /><input id="up-qa" type="number" value="500" placeholder="容量/個数" class="${CLS_INPUT}" /></div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 space-y-2"><div class="text-sm font-bold">商品 B</div><input id="up-pb" type="number" value="498" placeholder="価格(円)" class="${CLS_INPUT}" /><input id="up-qb" type="number" value="900" placeholder="容量/個数" class="${CLS_INPUT}" /></div>
+          </div><div id="up-res" class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-center font-bold"></div>
+        </div>`;
+        function calc() {
+          const ua = (Number(el.querySelector('#up-pa').value) || 0) / (Number(el.querySelector('#up-qa').value) || 1);
+          const ub = (Number(el.querySelector('#up-pb').value) || 0) / (Number(el.querySelector('#up-qb').value) || 1);
+          const winner = ua < ub ? '商品 A の方がお得！' : ub < ua ? '商品 B の方がお得！' : '同じ単価です';
+          el.querySelector('#up-res').innerHTML = `<div class="text-lg text-emerald-700 dark:text-emerald-300">${winner}</div><div class="text-xs font-normal text-slate-500 mt-1">A: ${ua.toFixed(3)}円/単位　vs　B: ${ub.toFixed(3)}円/単位</div>`;
+        }
+        el.querySelectorAll('input').forEach(x => x.addEventListener('input', calc)); calc();
+      },
+
+      // --- 27. パーセント計算 (NEW) ---
+      percent_calc(el) {
+        el.innerHTML = `<div class="space-y-4 text-sm">
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 flex flex-wrap items-center gap-2">
+            <input id="pc-1a" type="number" value="5000" class="${CLS_INPUT} w-28" /> の <input id="pc-1b" type="number" value="25" class="${CLS_INPUT} w-20" /> % は？ <b id="pc-1r" class="text-indigo-600 ml-2"></b>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 flex flex-wrap items-center gap-2">
+            <input id="pc-2a" type="number" value="30" class="${CLS_INPUT} w-24" /> は <input id="pc-2b" type="number" value="120" class="${CLS_INPUT} w-24" /> の何%？ <b id="pc-2r" class="text-indigo-600 ml-2"></b>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 flex flex-wrap items-center gap-2">
+            <input id="pc-3a" type="number" value="100" class="${CLS_INPUT} w-24" /> → <input id="pc-3b" type="number" value="135" class="${CLS_INPUT} w-24" /> 増減率: <b id="pc-3r" class="text-emerald-600 ml-2"></b>
+          </div>
+        </div>`;
+        function calc() {
+          el.querySelector('#pc-1r').textContent = `= ${((Number(el.querySelector('#pc-1a').value) || 0) * (Number(el.querySelector('#pc-1b').value) || 0) / 100).toLocaleString()}`;
+          const b2 = Number(el.querySelector('#pc-2b').value) || 1;
+          el.querySelector('#pc-2r').textContent = `= ${(((Number(el.querySelector('#pc-2a').value) || 0) / b2) * 100).toFixed(2)}%`;
+          const a3 = Number(el.querySelector('#pc-3a').value) || 1, diff = (((Number(el.querySelector('#pc-3b').value) || 0) - a3) / a3) * 100;
+          el.querySelector('#pc-3r').textContent = `${diff >= 0 ? '+' : ''}${diff.toFixed(2)}%`;
+        }
+        el.querySelectorAll('input').forEach(x => x.addEventListener('input', calc)); calc();
+      },
+
+      // --- 28. 時給⇄月給⇄年収換算 (NEW) ---
+      salary_calc(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><label class="text-xs text-slate-500 block mb-1">時給（円）</label><input id="sa-h" type="number" value="1500" class="${CLS_INPUT}" /></div>
+            <div><label class="text-xs text-slate-500 block mb-1">1日の労働時間</label><input id="sa-hrs" type="number" value="8" class="${CLS_INPUT}" /></div>
+            <div><label class="text-xs text-slate-500 block mb-1">月の出勤日数</label><input id="sa-days" type="number" value="20" class="${CLS_INPUT}" /></div>
+          </div><div id="sa-res" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+        </div>`;
+        function calc() {
+          const h = Number(el.querySelector('#sa-h').value) || 0, hrs = Number(el.querySelector('#sa-hrs').value) || 0, days = Number(el.querySelector('#sa-days').value) || 0;
+          const day = h * hrs, mon = day * days, yr = mon * 12;
+          el.querySelector('#sa-res').innerHTML = `<div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70"><div class="text-xs text-slate-500">日給換算</div><div class="text-xl font-bold">¥${day.toLocaleString()}</div></div><div class="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/50"><div class="text-xs text-indigo-600">月給換算</div><div class="text-xl font-bold">¥${mon.toLocaleString()}</div></div><div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40"><div class="text-xs text-emerald-600">年収換算（12ヶ月）</div><div class="text-xl font-bold">¥${yr.toLocaleString()}</div></div>`;
+        }
+        el.querySelectorAll('input').forEach(x => x.addEventListener('input', calc)); calc();
+      },
+
+      // --- 29. 基礎代謝・消費カロリー (NEW) ---
+      bmr_calc(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <select id="bm-sex" class="${CLS_INPUT}"><option value="m">男性</option><option value="f">女性</option></select>
+            <input id="bm-age" type="number" value="30" placeholder="年齢" class="${CLS_INPUT}" />
+            <input id="bm-h" type="number" value="170" placeholder="身長cm" class="${CLS_INPUT}" />
+            <input id="bm-w" type="number" value="65" placeholder="体重kg" class="${CLS_INPUT}" />
+          </div>
+          <select id="bm-act" class="${CLS_INPUT}"><option value="1.2">ほぼ運動しない (×1.2)</option><option value="1.375">軽い運動 (×1.375)</option><option value="1.55" selected>中程度の運動 (×1.55)</option><option value="1.725">激しい運動 (×1.725)</option></select>
+          <div id="bm-out" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>`;
+        function calc() {
+          const s = el.querySelector('#bm-sex').value, a = Number(el.querySelector('#bm-age').value) || 0, h = Number(el.querySelector('#bm-h').value) || 0, w = Number(el.querySelector('#bm-w').value) || 0;
+          const bmr = 10 * w + 6.25 * h - 5 * a + (s === 'm' ? 5 : -161);
+          const tdee = bmr * (Number(el.querySelector('#bm-act').value) || 1.2);
+          el.querySelector('#bm-out').innerHTML = `<div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70"><div class="text-xs text-slate-500">基礎代謝 (BMR)</div><div class="text-2xl font-bold">${Math.round(bmr).toLocaleString()} kcal</div></div><div class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40"><div class="text-xs text-amber-600">1日の消費カロリー目安 (TDEE)</div><div class="text-2xl font-bold">${Math.round(tdee).toLocaleString()} kcal</div></div>`;
+        }
+        el.querySelectorAll('input, select').forEach(x => x.addEventListener('input', calc)); calc();
+      },
+
+      // --- 30. ガソリン代・燃費計算 (NEW) ---
+      fuel_calc(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div><label class="text-xs text-slate-500 block mb-1">距離 (km)</label><input id="fu-d" type="number" value="250" class="${CLS_INPUT}" /></div>
+            <div><label class="text-xs text-slate-500 block mb-1">燃費 (km/L)</label><input id="fu-m" type="number" value="15" class="${CLS_INPUT}" /></div>
+            <div><label class="text-xs text-slate-500 block mb-1">単価 (円/L)</label><input id="fu-p" type="number" value="175" class="${CLS_INPUT}" /></div>
+            <div><label class="text-xs text-slate-500 block mb-1">人数</label><input id="fu-n" type="number" min="1" value="2" class="${CLS_INPUT}" /></div>
+          </div><div id="fu-out" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+        </div>`;
+        function calc() {
+          const d = Number(el.querySelector('#fu-d').value) || 0, m = Math.max(0.1, Number(el.querySelector('#fu-m').value) || 1), p = Number(el.querySelector('#fu-p').value) || 0, n = Math.max(1, Number(el.querySelector('#fu-n').value) || 1);
+          const L = d / m, cost = L * p;
+          el.querySelector('#fu-out').innerHTML = `<div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70"><div class="text-xs text-slate-500">使用燃料</div><div class="text-xl font-bold">${L.toFixed(1)} L</div></div><div class="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/50"><div class="text-xs text-indigo-600">ガソリン代合計</div><div class="text-xl font-bold">¥${Math.round(cost).toLocaleString()}</div></div><div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40"><div class="text-xs text-emerald-600">1人あたり</div><div class="text-xl font-bold">¥${Math.round(cost / n).toLocaleString()}</div></div>`;
+        }
+        el.querySelectorAll('input').forEach(x => x.addEventListener('input', calc)); calc();
+      },
+
+      // --- 31. ポモドーロタイマー ---
+      pomodoro(el) {
+        el.innerHTML = `<div class="flex flex-col items-center space-y-4">
+          <div class="flex gap-2"><button type="button" data-pm="25" class="${CLS_BTN_PRIMARY}">集中 25分</button><button type="button" data-pm="5" class="${CLS_BTN_SUB}">小休憩 5分</button><button type="button" data-pm="15" class="${CLS_BTN_SUB}">長休憩 15分</button></div>
+          <div id="pm-time" class="text-5xl font-bold font-mono tabular-nums py-2">25:00</div>
+          <div class="flex gap-2"><button type="button" id="pm-go" class="${CLS_BTN_PRIMARY}">スタート</button><button type="button" id="pm-rs" class="${CLS_BTN_SUB}">リセット</button></div>
+        </div>`;
+        let total = 1500, rem = 1500, id = null;
+        const show = () => { el.querySelector('#pm-time').textContent = `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`; };
+        const stop = () => { if (id) { clearInterval(id); id = null; } el.querySelector('#pm-go').textContent = 'スタート'; };
+        el.querySelector('#pm-go').addEventListener('click', () => {
+          if (id) { stop(); return; }
+          el.querySelector('#pm-go').textContent = '一時停止';
+          id = setInterval(() => { if (rem > 0) { rem--; show(); } else { stop(); showToast('ポモドーロ終了！', 'success'); } }, 1000);
+        });
+        el.querySelector('#pm-rs').addEventListener('click', () => { stop(); rem = total; show(); });
+        el.querySelectorAll('[data-pm]').forEach(b => b.addEventListener('click', () => { stop(); el.querySelectorAll('[data-pm]').forEach(x => x.className = CLS_BTN_SUB); b.className = CLS_BTN_PRIMARY; total = Number(b.dataset.pm) * 60; rem = total; show(); }));
+        activeCleanup = stop;
+      },
+
+      // --- 32. ストップウォッチ ---
+      stopwatch(el) {
+        el.innerHTML = `<div class="flex flex-col items-center space-y-4">
+          <div id="sw-d" class="text-5xl font-bold font-mono tabular-nums">00:00.00</div>
+          <div class="flex gap-2"><button type="button" id="sw-go" class="${CLS_BTN_PRIMARY}">開始</button><button type="button" id="sw-lap" class="${CLS_BTN_SUB}">ラップ</button><button type="button" id="sw-rs" class="${CLS_BTN_SUB}">リセット</button></div>
+          <div id="sw-l" class="w-full max-w-sm text-xs font-mono space-y-1 max-h-48 overflow-y-auto"></div>
+        </div>`;
+        let run = false, st = 0, elp = 0, raf = null, laps = [];
+        const fmt = ms => `${String(Math.floor(ms / 60000)).padStart(2, '0')}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}.${String(Math.floor((ms % 1000) / 10)).padStart(2, '0')}`;
+        const tick = () => { if (!run) return; el.querySelector('#sw-d').textContent = fmt(elp + performance.now() - st); raf = requestAnimationFrame(tick); };
+        el.querySelector('#sw-go').addEventListener('click', () => {
+          if (!run) { run = true; st = performance.now(); el.querySelector('#sw-go').textContent = '停止'; tick(); }
+          else { run = false; elp += performance.now() - st; if (raf) cancelAnimationFrame(raf); el.querySelector('#sw-go').textContent = '再開'; }
+        });
+        el.querySelector('#sw-lap').addEventListener('click', () => { const t = run ? elp + performance.now() - st : elp; laps.push(t); el.querySelector('#sw-l').innerHTML = laps.map((x, i) => `<div class="flex justify-between p-1.5 rounded bg-slate-50 dark:bg-slate-800"><span>#${i + 1}</span><span>${fmt(x)}</span></div>`).reverse().join(''); });
+        el.querySelector('#sw-rs').addEventListener('click', () => { run = false; if (raf) cancelAnimationFrame(raf); elp = 0; laps = []; el.querySelector('#sw-d').textContent = '00:00.00'; el.querySelector('#sw-l').innerHTML = ''; el.querySelector('#sw-go').textContent = '開始'; });
+        activeCleanup = () => { run = false; if (raf) cancelAnimationFrame(raf); };
+      },
+
+      // --- 33. 日数・年齢・和暦 ---
+      date_calc(el) {
+        const t = new Date().toISOString().slice(0, 10);
+        el.innerHTML = `<div class="space-y-4">
+          <div class="grid grid-cols-2 gap-3"><input id="dc-1" type="date" value="${t}" class="${CLS_INPUT}" /><input id="dc-2" type="date" value="2027-01-01" class="${CLS_INPUT}" /></div>
+          <div id="dc-d" class="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-center font-bold"></div>
+          <div class="flex items-center gap-3"><input id="dc-y" type="number" value="2026" class="${CLS_INPUT} w-32" /><span id="dc-e" class="text-sm font-semibold"></span></div>
+        </div>`;
+        const Z = ['申','酉','戌','亥','子','丑','寅','卯','辰','巳','午','未'];
+        function calc() {
+          const d = Math.round((new Date(el.querySelector('#dc-2').value) - new Date(el.querySelector('#dc-1').value)) / 86400000);
+          el.querySelector('#dc-d').textContent = isNaN(d) ? '-' : `日数差: ${d.toLocaleString()} 日`;
+          const y = Number(el.querySelector('#dc-y').value) || 2026;
+          const era = y >= 2019 ? `令和${y === 2019 ? '元' : y - 2018}年` : y >= 1989 ? `平成${y - 1988}年` : y >= 1926 ? `昭和${y - 1925}年` : `${y}年`;
+          el.querySelector('#dc-e').textContent = `${era} / 干支: ${Z[y % 12]}`;
+        }
+        el.querySelectorAll('input').forEach(x => x.addEventListener('input', calc)); calc();
+      },
+
+      // --- 34. 単位一括変換 ---
+      unit_conv(el) {
+        const U = { length: { mm: 0.001, cm: 0.01, m: 1, km: 1000, in: 0.0254, ft: 0.3048, mi: 1609.344 }, weight: { mg: 1e-6, g: 0.001, kg: 1, t: 1000, lb: 0.453592 }, data: { B: 1/1048576, KB: 1/1024, MB: 1, GB: 1024, TB: 1048576 } };
+        el.innerHTML = `<div class="space-y-4">
+          <div class="flex gap-2"><button type="button" data-u="length" class="${CLS_BTN_PRIMARY}">長さ</button><button type="button" data-u="weight" class="${CLS_BTN_SUB}">重さ</button><button type="button" data-u="data" class="${CLS_BTN_SUB}">データ量</button></div>
+          <div class="flex gap-2"><input id="uc-v" type="number" value="1" class="${CLS_INPUT} w-36" /><select id="uc-s" class="${CLS_INPUT} w-28"></select></div>
+          <div id="uc-g" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+        </div>`;
+        let cat = 'length';
+        function pop() { el.querySelector('#uc-s').innerHTML = Object.keys(U[cat]).map(k => `<option value="${k}">${k}</option>`).join(''); calc(); }
+        function calc() {
+          const base = (Number(el.querySelector('#uc-v').value) || 0) * U[cat][el.querySelector('#uc-s').value];
+          el.querySelector('#uc-g').innerHTML = Object.entries(U[cat]).map(([k, f]) => `<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70"><div class="text-[11px] text-slate-500">${k}</div><div class="font-mono font-bold text-sm">${Number((base/f).toPrecision(6))}</div></div>`).join('');
+        }
+        el.querySelectorAll('[data-u]').forEach(b => b.addEventListener('click', () => { cat = b.dataset.u; el.querySelectorAll('[data-u]').forEach(x => x.className = CLS_BTN_SUB); b.className = CLS_BTN_PRIMARY; pop(); }));
+        el.querySelector('#uc-v').addEventListener('input', calc); el.querySelector('#uc-s').addEventListener('change', calc); pop();
+      },
+
+      // --- 35. 簡易カウントダウン (NEW) ---
+      kitchen_timer(el) {
+        el.innerHTML = `<div class="flex flex-col items-center space-y-4">
+          <div class="flex flex-wrap gap-2"><button type="button" data-kt="60" class="${CLS_BTN_SUB}">1分</button><button type="button" data-kt="180" class="${CLS_BTN_PRIMARY}">3分</button><button type="button" data-kt="300" class="${CLS_BTN_SUB}">5分</button><button type="button" data-kt="600" class="${CLS_BTN_SUB}">10分</button></div>
+          <div id="kt-d" class="text-5xl font-bold font-mono tabular-nums">03:00</div>
+          <div class="flex gap-2"><button type="button" id="kt-go" class="${CLS_BTN_PRIMARY}">スタート</button><button type="button" id="kt-rs" class="${CLS_BTN_SUB}">リセット</button></div>
+        </div>`;
+        let total = 180, rem = 180, id = null;
+        const show = () => { el.querySelector('#kt-d').textContent = `${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`; };
+        const stop = () => { if (id) { clearInterval(id); id = null; } el.querySelector('#kt-go').textContent = 'スタート'; };
+        el.querySelector('#kt-go').addEventListener('click', () => {
+          if (id) { stop(); return; }
+          el.querySelector('#kt-go').textContent = '停止';
+          id = setInterval(() => { if (rem > 0) { rem--; show(); } else { stop(); showToast('時間になりました！', 'success'); } }, 1000);
+        });
+        el.querySelector('#kt-rs').addEventListener('click', () => { stop(); rem = total; show(); });
+        el.querySelectorAll('[data-kt]').forEach(b => b.addEventListener('click', () => { stop(); total = Number(b.dataset.kt); rem = total; show(); }));
+        activeCleanup = stop;
+      },
+
+      // --- 36. 世界時計 (NEW) ---
+      world_clock(el) {
+        const ZONES = [['東京', 'Asia/Tokyo'], ['シンガポール', 'Asia/Singapore'], ['ロンドン', 'Europe/London'], ['パリ', 'Europe/Paris'], ['ニューヨーク', 'America/New_York'], ['ロサンゼルス', 'America/Los_Angeles'], ['シドニー', 'Australia/Sydney'], ['ドバイ', 'Asia/Dubai']];
+        el.innerHTML = `<div id="wc-g" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>`;
+        function draw() {
+          const now = new Date();
+          el.querySelector('#wc-g').innerHTML = ZONES.map(([city, tz]) => {
+            const t = now.toLocaleTimeString('ja-JP', { timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const d = now.toLocaleDateString('ja-JP', { timeZone: tz, month: 'numeric', day: 'numeric', weekday: 'short' });
+            return `<div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70"><div class="text-xs text-slate-500">${city}</div><div class="text-2xl font-bold font-mono tabular-nums mt-0.5">${t}</div><div class="text-[11px] text-slate-400 mt-1">${d}</div></div>`;
+          }).join('');
+        }
+        draw(); const id = setInterval(draw, 1000); activeCleanup = () => clearInterval(id);
+      },
+
+      // --- 37. Unixタイムスタンプ変換 (NEW) ---
+      unix_ts(el) {
+        const now = Math.floor(Date.now() / 1000);
+        el.innerHTML = `<div class="space-y-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="ux-ts" type="number" value="${now}" class="${CLS_INPUT} w-48 font-mono" />
+            <button type="button" id="ux-now" class="${CLS_BTN_SUB}">現在時刻</button>
+          </div>
+          <div id="ux-out" class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 text-sm font-mono"></div>
+        </div>`;
+        const inp = el.querySelector('#ux-ts'), out = el.querySelector('#ux-out');
+        function calc() {
+          let v = Number(inp.value) || 0;
+          const ms = v > 1e12 ? v : v * 1000;
+          const d = new Date(ms);
+          out.innerHTML = `<div>ローカル: <b>${d.toLocaleString('ja-JP')}</b></div><div class="mt-1">ISO 8601: <b>${d.toISOString()}</b></div>`;
+        }
+        inp.addEventListener('input', calc);
+        el.querySelector('#ux-now').addEventListener('click', () => { inp.value = Math.floor(Date.now() / 1000); calc(); });
+        calc();
+      },
+
+      // --- 38. 勤務時間・休憩控除 (NEW) ---
+      work_hours(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div><label class="text-xs text-slate-500 block mb-1">出勤時刻</label><input id="wh-s" type="time" value="09:00" class="${CLS_INPUT}" /></div>
+            <div><label class="text-xs text-slate-500 block mb-1">退勤時刻</label><input id="wh-e" type="time" value="18:30" class="${CLS_INPUT}" /></div>
+            <div><label class="text-xs text-slate-500 block mb-1">休憩（分）</label><input id="wh-b" type="number" value="60" class="${CLS_INPUT}" /></div>
+          </div><div id="wh-out" class="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-center"></div>
+        </div>`;
+        function calc() {
+          const [sh, sm] = el.querySelector('#wh-s').value.split(':').map(Number);
+          const [eh, em] = el.querySelector('#wh-e').value.split(':').map(Number);
+          let mins = (eh * 60 + em) - (sh * 60 + sm) - (Number(el.querySelector('#wh-b').value) || 0);
+          if (mins < 0) mins += 1440;
+          el.querySelector('#wh-out').innerHTML = `<div class="text-xs text-slate-500">実働時間</div><div class="text-3xl font-bold text-indigo-600 dark:text-indigo-400">${Math.floor(mins/60)}時間 ${mins%60}分</div><div class="text-xs text-slate-500 mt-1">小数換算: ${(mins/60).toFixed(2)} h</div>`;
+        }
+        el.querySelectorAll('input').forEach(x => x.addEventListener('input', calc)); calc();
+      },
+
+      // --- 39. ランニングペース計算 (NEW) ---
+      pace_calc(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div><label class="text-xs text-slate-500 block mb-1">距離（km）</label><input id="rp-d" type="number" step="0.1" value="10" class="${CLS_INPUT}" /></div>
+            <div><label class="text-xs text-slate-500 block mb-1">目標タイム（分）</label><input id="rp-t" type="number" value="50" class="${CLS_INPUT}" /></div>
+          </div><div id="rp-o" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>`;
+        function calc() {
+          const d = Math.max(0.1, Number(el.querySelector('#rp-d').value) || 1), t = Number(el.querySelector('#rp-t').value) || 0;
+          const pSec = (t * 60) / d, fullMin = (pSec * 42.195) / 60;
+          el.querySelector('#rp-o').innerHTML = `<div class="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/50"><div class="text-xs text-slate-500">1km ペース</div><div class="text-2xl font-bold">${Math.floor(pSec/60)}:${String(Math.round(pSec%60)).padStart(2,'0')} /km</div></div><div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70"><div class="text-xs text-slate-500">フルマラソン予想</div><div class="text-2xl font-bold">${Math.floor(fullMin/60)}時間 ${Math.round(fullMin%60)}分</div></div>`;
+        }
+        el.querySelectorAll('input').forEach(x => x.addEventListener('input', calc)); calc();
+      },
+
+      // --- 40. アスペクト比計算 (NEW) ---
+      aspect_ratio(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="text-xs text-slate-500 block mb-1">幅 (W)</label><input id="ar-w" type="number" value="1920" class="${CLS_INPUT}" /></div>
+            <div><label class="text-xs text-slate-500 block mb-1">高さ (H)</label><input id="ar-h" type="number" value="1080" class="${CLS_INPUT}" /></div>
+          </div>
+          <div id="ar-res" class="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-center font-bold text-2xl"></div>
+        </div>`;
+        const gcd = (a, b) => b ? gcd(b, a % b) : a;
+        function calc() {
+          const w = Math.max(1, Math.floor(Number(el.querySelector('#ar-w').value) || 1)), h = Math.max(1, Math.floor(Number(el.querySelector('#ar-h').value) || 1));
+          const g = gcd(w, h);
+          el.querySelector('#ar-res').textContent = `${w / g} : ${h / g}`;
+        }
+        el.querySelectorAll('input').forEach(x => x.addEventListener('input', calc)); calc();
+      },
+
+      // --- 41. カラー変換＆パレット ---
+      color_tool(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <div class="flex items-center gap-4"><input id="cl-p" type="color" value="#6366f1" class="w-16 h-16 rounded-xl cursor-pointer" /><div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2"><input id="cl-h" value="#6366f1" class="${CLS_INPUT} font-mono" /><input id="cl-r" readonly class="${CLS_INPUT} font-mono" /></div></div>
+          <div id="cl-pal" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+        </div>`;
+        function up(hex) {
+          const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex); if (!m) return;
+          const [r, g, b] = [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
+          el.querySelector('#cl-p').value = `#${m[1]}${m[2]}${m[3]}`; el.querySelector('#cl-r').value = `rgb(${r}, ${g}, ${b})`;
+          const comp = `#${(255-r).toString(16).padStart(2,'0')}${(255-g).toString(16).padStart(2,'0')}${(255-b).toString(16).padStart(2,'0')}`;
+          el.querySelector('#cl-pal').innerHTML = [[`#${m[1]}${m[2]}${m[3]}`,'ベース'], [comp,'反転補色']].map(([c,l]) => `<button type="button" data-cp="${c}" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 text-left"><div class="h-12 rounded-lg mb-1" style="background:${c}"></div><div class="text-xs font-mono">${c} (${l})</div></button>`).join('');
+          el.querySelectorAll('[data-cp]').forEach(btn => btn.addEventListener('click', () => copyText(btn.dataset.cp)));
+        }
+        el.querySelector('#cl-p').addEventListener('input', e => { el.querySelector('#cl-h').value = e.target.value; up(e.target.value); });
+        el.querySelector('#cl-h').addEventListener('input', e => up(e.target.value)); up('#6366f1');
+      },
+
+      // --- 42. ランダム抽選・サイコロ ---
+      random_pick(el) {
+        el.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-2"><textarea id="rp-l" rows="5" class="${CLS_INPUT}">ラーメン\nカレー\n寿司\nパスタ</textarea><button type="button" id="rp-go" class="${CLS_BTN_PRIMARY}">1つ抽選</button><div id="rp-o" class="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-center font-bold"></div></div>
+          <div class="space-y-2"><div class="flex gap-2"><button type="button" id="rp-d" class="${CLS_BTN_PRIMARY}">サイコロ(6面)</button><button type="button" id="rp-c" class="${CLS_BTN_SUB}">コイントス</button></div><div id="rp-do" class="p-6 rounded-xl bg-slate-50 dark:bg-slate-800/70 text-center text-3xl font-bold">-</div></div>
+        </div>`;
+        el.querySelector('#rp-go').addEventListener('click', () => { const a = el.querySelector('#rp-l').value.split(/\r?\n/).filter(Boolean); el.querySelector('#rp-o').textContent = a.length ? `🎉 ${a[Math.floor(Math.random()*a.length)]}` : '-'; });
+        el.querySelector('#rp-d').addEventListener('click', () => { el.querySelector('#rp-do').textContent = `🎲 ${Math.floor(Math.random()*6)+1}`; });
+        el.querySelector('#rp-c').addEventListener('click', () => { el.querySelector('#rp-do').textContent = Math.random() < 0.5 ? '表' : '裏'; });
+      },
+
+      // --- 43. 簡易メモ・ToDo ---
+      memo_todo(el) {
+        el.innerHTML = `<div class="space-y-3">
+          <form id="td-f" class="flex gap-2"><input id="td-t" placeholder="タスクを入力..." class="${CLS_INPUT} flex-1" /><button type="submit" class="${CLS_BTN_PRIMARY}">追加</button></form>
+          <div id="td-l" class="space-y-2"></div>
+        </div>`;
+        function draw() {
+          el.querySelector('#td-l').innerHTML = state.todos.map(t => `<div class="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70"><input type="checkbox" data-tog="${t.id}" ${t.done?'checked':''} class="accent-indigo-600" /><span class="flex-1 text-sm ${t.done?'line-through text-slate-400':''}">${escapeHtml(t.text)}</span><button type="button" data-del="${t.id}" class="text-xs text-rose-500">削除</button></div>`).join('');
+          el.querySelectorAll('[data-tog]').forEach(c => c.addEventListener('change', () => { const it = state.todos.find(x => x.id === Number(c.dataset.tog)); if (it) { it.done = c.checked; saveStore({ todos: state.todos }); draw(); } }));
+          el.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => { state.todos = state.todos.filter(x => x.id !== Number(b.dataset.del)); saveStore({ todos: state.todos }); draw(); }));
+        }
+        el.querySelector('#td-f').addEventListener('submit', e => { e.preventDefault(); const v = el.querySelector('#td-t').value.trim(); if (!v) return; state.todos.unshift({ id: Date.now(), text: v, prio: 'med', done: false }); el.querySelector('#td-t').value = ''; saveStore({ todos: state.todos }); draw(); });
+        draw();
+      },
+
+      // --- 44. QRコード生成 ---
+      qr_gen(el) {
+        el.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+          <div class="space-y-3"><textarea id="qr-t" rows="3" class="${CLS_INPUT}">https://example.com</textarea><button type="button" id="qr-g" class="${CLS_BTN_PRIMARY}">生成</button></div>
+          <div class="p-4 rounded-xl bg-white border flex justify-center min-h-[200px]"><div id="qr-b" class="qr-box"></div></div>
+        </div>`;
+        const draw = () => { const box = el.querySelector('#qr-b'); box.innerHTML = ''; if (window.QRCode) new QRCode(box, { text: el.querySelector('#qr-t').value || ' ', width: 180, height: 180 }); };
+        el.querySelector('#qr-g').addEventListener('click', draw); el.querySelector('#qr-t').addEventListener('input', draw); draw();
+      },
+
+      // --- 45. CSSグラデーション生成 (NEW) ---
+      gradient_gen(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <div id="gg-prev" class="h-36 rounded-2xl shadow-inner"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+            <input id="gg-c1" type="color" value="#6366f1" class="w-full h-10 rounded cursor-pointer" />
+            <input id="gg-c2" type="color" value="#ec4899" class="w-full h-10 rounded cursor-pointer" />
+            <div><label class="text-xs text-slate-500">角度: <span id="gg-av">135</span>°</label><input id="gg-a" type="range" min="0" max="360" value="135" class="w-full accent-indigo-600" /></div>
+          </div>
+          <div class="flex gap-2 items-center"><code id="gg-css" class="flex-1 p-3 rounded-xl bg-slate-900 text-emerald-300 text-xs font-mono"></code><button type="button" id="gg-cp" class="${CLS_BTN_PRIMARY}">コピー</button></div>
+        </div>`;
+        function upd() {
+          const css = `linear-gradient(${el.querySelector('#gg-a').value}deg, ${el.querySelector('#gg-c1').value}, ${el.querySelector('#gg-c2').value})`;
+          el.querySelector('#gg-av').textContent = el.querySelector('#gg-a').value;
+          el.querySelector('#gg-prev').style.background = css;
+          el.querySelector('#gg-css').textContent = `background: ${css};`;
+        }
+        el.querySelectorAll('input').forEach(x => x.addEventListener('input', upd));
+        el.querySelector('#gg-cp').addEventListener('click', () => copyText(el.querySelector('#gg-css').textContent)); upd();
+      },
+
+      // --- 46. CSSボックスシャドウ (NEW) ---
+      shadow_gen(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <div class="h-36 flex items-center justify-center bg-slate-100 dark:bg-slate-800 rounded-2xl"><div id="sh-box" class="w-28 h-20 bg-white dark:bg-slate-700 rounded-xl"></div></div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <label>X: <input id="sh-x" type="range" min="-30" max="30" value="0" class="w-full accent-indigo-600" /></label>
+            <label>Y: <input id="sh-y" type="range" min="-30" max="30" value="10" class="w-full accent-indigo-600" /></label>
+            <label>ぼかし: <input id="sh-b" type="range" min="0" max="60" value="25" class="w-full accent-indigo-600" /></label>
+            <label>透明度: <input id="sh-o" type="range" min="0" max="100" value="20" class="w-full accent-indigo-600" /></label>
+          </div>
+          <div class="flex gap-2 items-center"><code id="sh-css" class="flex-1 p-3 rounded-xl bg-slate-900 text-sky-300 text-xs font-mono"></code><button type="button" id="sh-cp" class="${CLS_BTN_PRIMARY}">コピー</button></div>
+        </div>`;
+        function upd() {
+          const val = `${el.querySelector('#sh-x').value}px ${el.querySelector('#sh-y').value}px ${el.querySelector('#sh-b').value}px rgba(15, 23, 42, ${(el.querySelector('#sh-o').value/100).toFixed(2)})`;
+          el.querySelector('#sh-box').style.boxShadow = val;
+          el.querySelector('#sh-css').textContent = `box-shadow: ${val};`;
+        }
+        el.querySelectorAll('input').forEach(x => x.addEventListener('input', upd));
+        el.querySelector('#sh-cp').addEventListener('click', () => copyText(el.querySelector('#sh-css').textContent)); upd();
+      },
+
+      // --- 47. モールス信号変換＆音再生 (NEW) ---
+      morse_code(el) {
+        const M = {A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..','0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.'};
+        el.innerHTML = `<div class="space-y-3">
+          <input id="mc-in" value="SOS HELP" class="${CLS_INPUT} uppercase font-mono" />
+          <div id="mc-out" class="p-4 rounded-xl bg-slate-900 text-amber-300 font-mono text-lg tracking-widest"></div>
+          <div class="flex gap-2"><button type="button" id="mc-play" class="${CLS_BTN_PRIMARY}">音で再生</button><button type="button" id="mc-cp" class="${CLS_BTN_SUB}">コピー</button></div>
+        </div>`;
+        const upd = () => { el.querySelector('#mc-out').textContent = el.querySelector('#mc-in').value.toUpperCase().split('').map(c => c === ' ' ? '/' : (M[c] || '')).join(' '); };
+        el.querySelector('#mc-in').addEventListener('input', upd);
+        el.querySelector('#mc-cp').addEventListener('click', () => copyText(el.querySelector('#mc-out').textContent));
+        el.querySelector('#mc-play').addEventListener('click', () => {
+          try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            let t = ctx.currentTime; const code = el.querySelector('#mc-out').textContent;
+            for (const ch of code) {
+              if (ch === '.' || ch === '-') {
+                const dur = ch === '.' ? 0.08 : 0.22;
+                const o = ctx.createOscillator(); const g = ctx.createGain();
+                o.frequency.value = 650; g.gain.value = 0.1; o.connect(g); g.connect(ctx.destination);
+                o.start(t); o.stop(t + dur); t += dur + 0.07;
+              } else t += 0.16;
+            }
+          } catch (e) {}
+        });
+        upd();
+      },
+
+      // --- 48. クイック電卓 (NEW) ---
+      calc_pad(el) {
+        el.innerHTML = `<div class="max-w-xs mx-auto space-y-3">
+          <input id="cpad-d" readonly value="0" class="${CLS_INPUT} text-right text-2xl font-mono font-bold py-3" />
+          <div class="grid grid-cols-4 gap-2" id="cpad-k">
+            ${['7','8','9','/','4','5','6','*','1','2','3','-','0','.','=','+'].map(k => `<button type="button" data-k="${k}" class="${k==='='?CLS_BTN_PRIMARY:CLS_BTN_SUB} py-3 font-mono text-base">${k}</button>`).join('')}
+            <button type="button" id="cpad-c" class="${CLS_BTN_SUB} col-span-4 py-2 text-rose-600">クリア (C)</button>
+          </div>
+          <div id="cpad-h" class="text-xs font-mono text-slate-500 space-y-1 max-h-24 overflow-y-auto"></div>
+        </div>`;
+        let expr = ''; const d = el.querySelector('#cpad-d'), h = el.querySelector('#cpad-h');
+        el.querySelectorAll('[data-k]').forEach(b => b.addEventListener('click', () => {
+          const k = b.dataset.k;
+          if (k === '=') {
+            try { if (/^[0-9+\-*/.() ]+$/.test(expr)) { const res = Function(`"use strict";return (${expr})`)(); h.innerHTML = `<div>${expr} = <b>${res}</b></div>` + h.innerHTML; expr = String(res); d.value = expr; } } catch (e) { d.value = 'Error'; expr = ''; }
+          } else { expr += k; d.value = expr; }
+        }));
+        el.querySelector('#cpad-c').addEventListener('click', () => { expr = ''; d.value = '0'; });
+      },
+
+      // --- 49. 回転ルーレット (NEW) ---
+      decision_wheel(el) {
+        el.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+          <div class="space-y-3"><textarea id="dw-l" rows="5" class="${CLS_INPUT}">和食\n洋食\n中華\nイタリアン\nラーメン</textarea><button type="button" id="dw-go" class="${CLS_BTN_PRIMARY} w-full">ルーレットを回す！</button><div id="dw-r" class="text-center font-bold text-lg text-indigo-600 dark:text-indigo-400 min-h-[1.75rem]"></div></div>
+          <div class="flex flex-col items-center relative"><div class="text-rose-500 font-bold text-lg leading-none mb-1">▼</div><canvas id="dw-c" width="240" height="240" class="max-w-full"></canvas></div>
+        </div>`;
+        const canvas = el.querySelector('#dw-c'), ctx = canvas.getContext('2d');
+        const COLORS = ['#6366f1','#ec4899','#10b981','#f59e0b','#0ea5e9','#8b5cf6','#f43f5e','#14b8a6'];
+        let angle = 0;
+        const getItems = () => el.querySelector('#dw-l').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        function draw() {
+          const items = getItems(); ctx.clearRect(0, 0, 240, 240); if (!items.length) return;
+          const step = (2 * Math.PI) / items.length;
+          items.forEach((it, i) => {
+            ctx.beginPath(); ctx.moveTo(120, 120); ctx.arc(120, 120, 110, angle + i * step, angle + (i + 1) * step);
+            ctx.fillStyle = COLORS[i % COLORS.length]; ctx.fill();
+            ctx.save(); ctx.translate(120, 120); ctx.rotate(angle + (i + 0.5) * step); ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'right'; ctx.fillText(it.slice(0, 8), 98, 4); ctx.restore();
+          });
+        }
+        el.querySelector('#dw-l').addEventListener('input', draw);
+        el.querySelector('#dw-go').addEventListener('click', () => {
+          const items = getItems(); if (!items.length) return;
+          let vel = 0.35 + Math.random() * 0.25;
+          const spin = () => {
+            angle += vel; vel *= 0.96; draw();
+            if (vel > 0.005) requestAnimationFrame(spin);
+            else {
+              const step = (2 * Math.PI) / items.length;
+              const norm = (((-Math.PI / 2 - angle) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+              el.querySelector('#dw-r').textContent = `結果: ${items[Math.floor(norm / step) % items.length]}！`;
+            }
+          };
+          spin();
+        });
+        draw();
+      },
+
+      // --- 50. 万能マルチカウンター (NEW) ---
+      counter_app(el) {
+        el.innerHTML = `<div class="space-y-4">
+          <form id="ca-f" class="flex gap-2"><input id="ca-n" placeholder="新しいカウンター名..." class="${CLS_INPUT} flex-1" /><button type="submit" class="${CLS_BTN_PRIMARY}">追加</button></form>
+          <div id="ca-l" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>`;
+        function draw() {
+          el.querySelector('#ca-l').innerHTML = state.counters.map(c => `<div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 flex items-center justify-between gap-2"><div><div class="text-xs text-slate-500">${escapeHtml(c.name)}</div><div class="text-2xl font-bold tabular-nums">${c.count}</div></div><div class="flex items-center gap-1.5"><button type="button" data-dec="${c.id}" class="${CLS_BTN_SUB} px-3">-</button><button type="button" data-inc="${c.id}" class="${CLS_BTN_PRIMARY} px-3">+</button><button type="button" data-del="${c.id}" class="text-xs text-slate-400 hover:text-rose-500 ml-1">×</button></div></div>`).join('');
+          el.querySelectorAll('[data-inc]').forEach(b => b.addEventListener('click', () => { const c = state.counters.find(x => x.id === Number(b.dataset.inc)); if (c) { c.count += c.step; saveStore({ counters: state.counters }); draw(); } }));
+          el.querySelectorAll('[data-dec]').forEach(b => b.addEventListener('click', () => { const c = state.counters.find(x => x.id === Number(b.dataset.dec)); if (c) { c.count -= c.step; saveStore({ counters: state.counters }); draw(); } }));
+          el.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => { state.counters = state.counters.filter(x => x.id !== Number(b.dataset.del)); saveStore({ counters: state.counters }); draw(); }));
+        }
+        el.querySelector('#ca-f').addEventListener('submit', e => { e.preventDefault(); const n = el.querySelector('#ca-n').value.trim(); if (!n) return; state.counters.push({ id: Date.now(), name: n, count: 0, step: 1 }); el.querySelector('#ca-n').value = ''; saveStore({ counters: state.counters }); draw(); });
+        draw();
+      }
+    };
+
+    // =========================================================================
+    // Global Events & Init
+    // =========================================================================
+    document.getElementById('mobile-menu-btn').addEventListener('click', openMobileSidebar);
+    document.getElementById('sidebar-backdrop').addEventListener('click', closeMobileSidebar);
+    document.getElementById('brand-home-btn').addEventListener('click', () => navigateTo(null));
+    document.getElementById('header-home-btn').addEventListener('click', () => navigateTo(null));
+    document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+      state.dark = !state.dark; document.documentElement.classList.toggle('dark', state.dark); saveStore({ dark: state.dark });
+    });
+    const handleSearch = val => {
+      state.searchQuery = val;
+      if (state.activeToolId) { state.activeToolId = null; runCleanup(); renderSidebar(); }
+      renderHome();
+    };
+    document.getElementById('global-search').addEventListener('input', e => handleSearch(e.target.value));
+    document.getElementById('mobile-search').addEventListener('input', e => handleSearch(e.target.value));
+
+    renderSidebar();
+    renderHome();
+  </script>
+</body>
+</html>
