@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ai-video-channel-1.onrender.com/sitemap.xml
