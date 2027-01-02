@@ -1,0 +1,2862 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>EXTREME 4WD // リアルドライブ・高速道路・ETCシミュレーター</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Orbitron:wght@600;700;900&display=swap');
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: #1a2838;
+    color: #f1f5f9;
+    font-family: 'Inter', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+    touch-action: none;
+  }
+
+  .font-digital {
+    font-family: 'Orbitron', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #canvas-container {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+
+  #canvas-container canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  .cockpit-frame {
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.14);
+    transition: opacity 0.25s ease;
+  }
+  .cockpit-frame.hidden-frame { opacity: 0; }
+
+  #wiper-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 7;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  #wiper-layer.active { opacity: 1; }
+  .wiper-arm {
+    position: absolute;
+    bottom: 112px;
+    width: 8px;
+    height: 58vh;
+    background: linear-gradient(90deg, rgba(20,25,35,0.85), rgba(75,85,99,0.75), rgba(20,25,35,0.85));
+    border-radius: 4px;
+    transform-origin: bottom center;
+    box-shadow: 0 0 8px rgba(0,0,0,0.45);
+  }
+  #wiper-left { left: 26%; }
+  #wiper-right { left: 66%; }
+  @keyframes wiperSweep {
+    0% { transform: rotate(-68deg); }
+    45% { transform: rotate(22deg); }
+    55% { transform: rotate(22deg); }
+    100% { transform: rotate(-68deg); }
+  }
+  .wiper-running { animation: wiperSweep 1.35s ease-in-out infinite; }
+
+  @keyframes blinkFast {
+    0%, 42% { opacity: 1; filter: drop-shadow(0 0 8px currentColor) drop-shadow(0 0 14px currentColor); transform: scale(1.06); }
+    43%, 100% { opacity: 0.16; filter: none; transform: scale(1); }
+  }
+  @keyframes blinkHazard {
+    0%, 48% { opacity: 1; filter: drop-shadow(0 0 8px #22c55e); }
+    49%, 100% { opacity: 0.15; filter: none; }
+  }
+  @keyframes blinkSlow {
+    0%, 50% { opacity: 1; }
+    51%, 100% { opacity: 0.32; }
+  }
+  @keyframes pulseRedBorder {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.55), inset 0 0 16px rgba(239,68,68,0.18); }
+    50% { box-shadow: 0 0 20px 4px rgba(239,68,68,0.85), inset 0 0 24px rgba(239,68,68,0.3); }
+  }
+  .blink-fast { animation: blinkFast 0.16s infinite steps(1, end); }
+  .blink-hazard { animation: blinkHazard 0.72s infinite steps(1, end); }
+  .blink-slow { animation: blinkSlow 0.85s infinite; }
+  .alert-pulse { animation: pulseRedBorder 1s infinite; }
+
+  .dash-panel {
+    background: linear-gradient(180deg, rgba(17, 24, 39, 0.89) 0%, rgba(10, 14, 22, 0.95) 100%);
+    border-top: 1.5px solid rgba(148, 163, 184, 0.28);
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .bezel {
+    background: radial-gradient(circle at 50% 42%, #1e293b 0%, #0d131d 76%, #06090f 100%);
+    border: 2px solid #334155;
+    box-shadow: inset 0 0 16px rgba(0,0,0,0.75), 0 4px 12px rgba(0,0,0,0.45);
+  }
+
+  .pedal-btn {
+    transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.08s ease;
+    touch-action: none;
+  }
+  .pedal-btn:active, .pedal-btn.active { transform: translateY(3px) scale(0.96); }
+
+  .toggle-switch { position: relative; transition: all 0.15s ease; }
+  .toggle-switch.is-on { border-color: rgba(16, 185, 129, 0.7); background: rgba(16, 185, 129, 0.16); }
+  .toggle-switch.is-off { border-color: rgba(245, 158, 11, 0.7); background: rgba(245, 158, 11, 0.14); }
+  .toggle-switch.is-intervening {
+    border-color: #f59e0b !important;
+    background: rgba(245, 158, 11, 0.45) !important;
+    box-shadow: 0 0 16px rgba(245, 158, 11, 0.9);
+    color: #fff !important;
+  }
+
+  .low-voltage-dim { filter: brightness(0.74) contrast(0.95); }
+
+  #headlight-glow {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 4;
+    background: radial-gradient(ellipse at 50% 62%, rgba(255,250,220,0.22) 0%, rgba(255,250,220,0.06) 38%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+
+  #windshield-fx {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 6;
+    overflow: hidden;
+  }
+  .splatter {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(2px);
+    opacity: 0.68;
+    transition: opacity 1.8s ease-out;
+  }
+
+  .modal-scroll::-webkit-scrollbar { width: 6px; }
+  .modal-scroll::-webkit-scrollbar-track { background: rgba(15,23,42,0.5); }
+  .modal-scroll::-webkit-scrollbar-thumb { background: rgba(100,116,139,0.55); border-radius: 3px; }
+</style>
+</head>
+<body class="select-none">
+
+<!-- 3D WebGL Viewport -->
+<div id="canvas-container"></div>
+<div id="headlight-glow"></div>
+<div id="windshield-fx"></div>
+
+<!-- Windshield Wiper Blades -->
+<div id="wiper-layer">
+  <div id="wiper-left" class="wiper-arm"></div>
+  <div id="wiper-right" class="wiper-arm"></div>
+</div>
+<div id="cockpit-frame" class="cockpit-frame"></div>
+
+<!-- Top Floating HUD Bar -->
+<div class="fixed top-0 left-0 right-0 z-20 flex items-start justify-between gap-2 px-2.5 pt-2 sm:px-4 sm:pt-3 pointer-events-none" style="padding-top: max(0.5rem, env(safe-area-inset-top));">
+  <!-- Left: Stage / Race Info / ACC+LKA / ETC -->
+  <div class="flex flex-col gap-1.5 pointer-events-auto">
+    <div class="flex items-center gap-1.5 sm:gap-2 rounded-xl bg-slate-900/78 border border-slate-500/40 px-2.5 py-1.5 backdrop-blur-md shadow-lg">
+      <span id="hud-stage-badge" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+      <div class="leading-tight">
+        <div id="hud-stage-name" class="text-[11px] sm:text-xs font-extrabold tracking-wide text-slate-100">STAGE 1: 林道トレイル</div>
+        <div id="hud-mode-label" class="text-[9px] sm:text-[10px] text-amber-300 font-semibold">レースモード / 2LAP</div>
+      </div>
+    </div>
+
+    <div id="race-hud" class="flex items-center gap-2 rounded-xl bg-slate-900/78 border border-slate-500/40 px-2.5 py-1 backdrop-blur-md shadow-lg">
+      <div class="text-center pr-2 border-r border-slate-600/70">
+        <div class="text-[8px] sm:text-[9px] text-slate-300 font-bold">順位</div>
+        <div class="font-digital text-xs sm:text-sm font-black text-amber-300"><span id="hud-pos">1</span><span class="text-[10px] text-slate-400">/4</span></div>
+      </div>
+      <div class="text-center pr-2 border-r border-slate-600/70">
+        <div class="text-[8px] sm:text-[9px] text-slate-300 font-bold">LAP</div>
+        <div class="font-digital text-xs sm:text-sm font-black text-white"><span id="hud-lap">1</span><span class="text-[10px] text-slate-400">/2</span></div>
+      </div>
+      <div class="text-center">
+        <div class="text-[8px] sm:text-[9px] text-slate-300 font-bold">TIME</div>
+        <div id="hud-time" class="font-digital text-xs sm:text-sm font-bold text-cyan-300">00:00.0</div>
+      </div>
+    </div>
+
+    <!-- Emergency Pull-Over / Engine Stopped Status Banner -->
+    <div id="emergency-pill" class="hidden flex items-center gap-1.5 rounded-xl bg-red-600/95 border-2 border-red-200 px-2.5 py-1 text-[10px] font-black text-white shadow-xl alert-pulse">
+      <span id="emergency-pill-text">🚨 路肩退避・自動停止中</span>
+    </div>
+
+    <!-- ACC + LKA Status Pill -->
+    <div id="cc-pill" class="hidden flex flex-wrap items-center gap-1.5 rounded-xl bg-emerald-700/92 border border-emerald-300/75 px-2.5 py-1 text-[10px] font-black text-white shadow-lg">
+      <span>ACC</span>
+      <span id="cc-pill-speed" class="font-digital">60 km/h</span>
+      <span id="lka-badge" class="px-1.5 py-0.5 rounded bg-cyan-400 text-slate-950 text-[8px] font-black">LKA 自動操舵</span>
+      <span id="follow-badge" class="hidden px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 text-[8px] font-black">追従中 --m</span>
+      <span id="nav-auto-badge" class="hidden px-1.5 py-0.5 rounded bg-fuchsia-400 text-slate-950 text-[8px] font-black">🎯 --</span>
+    </div>
+
+    <!-- ETC Status Chip -->
+    <button id="btn-etc-card" type="button" class="flex items-center gap-1.5 rounded-xl bg-blue-950/88 hover:bg-blue-900/90 border border-cyan-400/60 px-2.5 py-1 text-[9px] sm:text-[10px] font-black text-cyan-200 shadow-lg backdrop-blur-md">
+      <span id="etc-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="etc-label">ETCカード挿入済</span>
+      <span id="etc-paid" class="font-digital text-amber-300 ml-1">¥0</span>
+    </button>
+  </div>
+
+  <!-- Center: Banners, PA Alert & Error Popup -->
+  <div class="flex flex-col items-center gap-1.5 flex-1 max-w-sm mx-1">
+    <div id="intervention-banner" class="hidden flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/95 text-slate-950 font-black text-[11px] sm:text-xs shadow-lg border border-amber-200 tracking-wide">
+      <span id="intervention-text">ABS 作動中!</span>
+    </div>
+    <div id="countdown-banner" class="hidden font-digital text-5xl sm:text-7xl font-black text-amber-300 drop-shadow-[0_4px_18px_rgba(0,0,0,0.9)] mt-8 sm:mt-14">3</div>
+    <div id="checkpoint-toast" class="hidden px-3 py-1 rounded-lg bg-cyan-500/92 text-slate-950 font-extrabold text-[11px] sm:text-xs shadow-lg text-center">CHECKPOINT!</div>
+
+    <!-- Parking Area / Gas Station Banner (appears near PA/GS) -->
+    <div id="pa-banner" class="hidden pointer-events-auto w-full max-w-xs rounded-xl bg-slate-900/92 border-2 border-emerald-400 px-3 py-2 shadow-2xl backdrop-blur-md text-center">
+      <div class="text-xs font-black text-emerald-300">⛽ パーキングエリア / 給油所</div>
+      <div class="text-[10px] text-slate-200 mt-0.5">給油・休憩整備が可能です</div>
+      <div class="flex gap-1.5 mt-1.5">
+        <button id="btn-pa-refuel" type="button" class="flex-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[10px] py-1.5">満タン給油</button>
+        <button id="btn-pa-rest" type="button" class="flex-1 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-[10px] py-1.5">休憩＆整備</button>
+      </div>
+    </div>
+
+    <!-- Real-Car Infotainment Warning Popup -->
+    <button id="error-popup" type="button" class="hidden pointer-events-auto w-full max-w-xs rounded-xl bg-slate-950/92 border-2 border-red-500/90 px-3 py-2 text-left shadow-2xl alert-pulse backdrop-blur-md">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 text-red-400 font-extrabold text-[11px] sm:text-xs">
+          <span>⚠</span>
+          <span id="error-popup-title">エンジン警告灯</span>
+        </div>
+        <span id="error-popup-code" class="font-digital text-[9px] px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/40">P0217</span>
+      </div>
+      <div id="error-popup-desc" class="text-[10px] text-slate-300 mt-0.5 truncate">詳細を見るにはタップ</div>
+    </button>
+  </div>
+
+  <!-- Right: Quick Controls -->
+  <div class="flex items-center gap-1 sm:gap-1.5 pointer-events-auto flex-wrap justify-end max-w-[230px] sm:max-w-none">
+    <button id="btn-camera" type="button" class="rounded-lg bg-slate-900/78 hover:bg-slate-800 border border-slate-500/50 px-2 py-1.5 text-[10px] sm:text-xs font-bold backdrop-blur-md shadow" title="カメラ切替 (C)">
+      <span id="btn-camera-label">運転席</span>
+    </button>
+    <button id="btn-lights" type="button" class="rounded-lg bg-slate-900/78 hover:bg-slate-800 border border-slate-500/50 px-2 py-1.5 text-[10px] sm:text-xs font-bold backdrop-blur-md shadow" title="ヘッドライト (L)">💡</button>
+    <button id="btn-wiper" type="button" class="rounded-lg bg-slate-900/78 hover:bg-slate-800 border border-slate-500/50 px-2 py-1.5 text-[10px] sm:text-xs font-bold backdrop-blur-md shadow" title="ワイパー (P)">🌧</button>
+    <button id="btn-hazard" type="button" class="rounded-lg bg-slate-900/78 hover:bg-slate-800 border border-slate-500/50 px-2 py-1.5 text-[10px] sm:text-xs font-bold text-amber-300 backdrop-blur-md shadow" title="ハザード (H)">△</button>
+    <button id="btn-quick-fuel" type="button" class="rounded-lg bg-slate-900/78 hover:bg-slate-800 border border-emerald-500/60 px-2 py-1.5 text-[10px] sm:text-xs font-bold text-emerald-300 backdrop-blur-md shadow" title="緊急給油">⛽</button>
+    <button id="btn-voice" type="button" class="rounded-lg bg-slate-900/78 hover:bg-slate-800 border border-cyan-500/55 px-2 py-1.5 text-[10px] sm:text-xs font-bold text-cyan-200 backdrop-blur-md shadow" title="音声案内ON/OFF">
+      <span id="btn-voice-label">🗣</span>
+    </button>
+    <button id="btn-sound" type="button" class="rounded-lg bg-slate-900/78 hover:bg-slate-800 border border-slate-500/50 px-2 py-1.5 text-[10px] sm:text-xs font-bold backdrop-blur-md shadow" title="音声ON/OFF (M)">
+      <span id="btn-sound-label">🔊</span>
+    </button>
+    <button id="btn-obd" type="button" class="relative rounded-lg bg-slate-900/78 hover:bg-slate-800 border border-amber-500/60 px-2 py-1.5 text-[10px] sm:text-xs font-bold text-amber-300 backdrop-blur-md shadow" title="車両診断・エラー画面">
+      <span>⚠ OBD</span>
+      <span id="obd-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-[9px] font-black flex items-center justify-center">1</span>
+    </button>
+    <button id="btn-menu" type="button" class="rounded-lg bg-slate-900/78 hover:bg-slate-800 border border-slate-500/50 px-2 py-1.5 text-[10px] sm:text-xs font-bold backdrop-blur-md shadow" title="ステージ・設定">⚙</button>
+  </div>
+</div>
+
+<!-- Cockpit Steering Wheel -->
+<div id="steering-wheel-wrap" class="fixed left-1/2 -translate-x-1/2 z-10 pointer-events-none transition-opacity duration-200" style="bottom: clamp(120px, 19.5vh, 156px);">
+  <svg id="steering-wheel-svg" viewBox="0 0 220 220" class="w-28 h-28 sm:w-36 sm:h-36 opacity-82 drop-shadow-[0_10px_18px_rgba(0,0,0,0.65)]" style="transform-origin: center center;">
+    <defs>
+      <linearGradient id="rimGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#475569"/>
+        <stop offset="50%" stop-color="#1e293b"/>
+        <stop offset="100%" stop-color="#334155"/>
+      </linearGradient>
+    </defs>
+    <circle cx="110" cy="110" r="94" fill="none" stroke="url(#rimGrad)" stroke-width="16"/>
+    <circle cx="110" cy="110" r="94" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+    <rect x="104" y="8" width="12" height="16" rx="3" fill="#ef4444"/>
+    <path d="M22 114 L78 118 L84 134 L28 128 Z" fill="#1e293b" stroke="#64748b" stroke-width="1.2"/>
+    <path d="M198 114 L142 118 L136 134 L192 128 Z" fill="#1e293b" stroke="#64748b" stroke-width="1.2"/>
+    <path d="M97 136 L123 136 L128 200 L92 200 Z" fill="#1e293b" stroke="#64748b" stroke-width="1.2"/>
+    <rect x="74" y="84" width="72" height="54" rx="20" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+    <text x="110" y="115" text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="900" letter-spacing="2">4WD</text>
+  </svg>
+</div>
+
+<!-- Dashboard / Instrument Cluster + Car Navigation Dock -->
+<div id="dashboard-dock" class="dash-panel fixed bottom-0 left-0 right-0 z-20 px-2 pt-1.5 pb-1.5 sm:px-3 sm:pt-2 sm:pb-2" style="padding-bottom: max(0.375rem, env(safe-area-inset-bottom));">
+  <div class="max-w-7xl mx-auto grid grid-cols-12 items-end gap-1.5 sm:gap-2.5">
+
+    <!-- Left Zone: Telltales + ABS/ESC + AT/MT + ACC+LKA -->
+    <div class="col-span-4 md:col-span-3 flex flex-col gap-1">
+      <div class="flex items-center justify-between gap-0.5 rounded-lg bg-black/65 border border-slate-700/80 px-1.5 py-0.5">
+        <span id="light-turn-l" class="text-emerald-400/20 text-[10px] font-black leading-none">◀</span>
+        <div id="light-abs" class="text-amber-400/25" title="ABS"><div class="text-[7px] sm:text-[8px] font-black border border-current rounded-full px-1 leading-tight">ABS</div></div>
+        <div id="light-esc" class="text-amber-400/25" title="ESC">
+          <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-current"><path d="M5 11l1.5-4.5h11L19 11M4 11h16v5h-2v-1H6v1H4v-5zm2.5 2.5a1 1 0 110 2 1 1 0 010-2zm11 0a1 1 0 110 2 1 1 0 010-2zM6 18c1.5 1 0 2-1 3M18 18c-1.5 1 0 2 1 3" stroke="currentColor" stroke-width="1.3" fill="none"/></svg>
+        </div>
+        <div id="light-fuel" class="text-amber-500/20 text-[10px] leading-none" title="ガソリン残量警告">⛽</div>
+        <div id="light-mil" class="text-amber-500/25" title="エンジン警告">
+          <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-current"><path d="M7 8V6h6v2h3v2h2V8h2v8h-2v-2h-2v3h-3l-2 2H7l-2-2H3v-5h2V8h2zm1 2v5l1.5 1.5h3L14 15v-5H8z"/></svg>
+        </div>
+        <div id="light-temp" class="text-red-500/25" title="水温異常">
+          <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-current"><path d="M12 3a2 2 0 00-2 2v8.2a4 4 0 104 0V5a2 2 0 00-2-2zm0 16a2 2 0 110-4 2 2 0 010 4z"/></svg>
+        </div>
+        <div id="light-oil" class="text-red-500/25" title="油圧低下">
+          <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-current"><path d="M3 10h4l2-2h4v2h3l4-2 1 2-5 5H6l-3-5zm9-4h2v2h-2V6z"/></svg>
+        </div>
+        <div id="light-batt" class="text-red-500/25" title="バッテリー">
+          <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-current"><path d="M4 7h16v12H4V7zm2 2v8h12V9H6zm1-4h3v2H7V5zm7 0h3v2h-3V5zm-5 7h2v2H9v-2zm5 0h2v2h-2v-2z"/></svg>
+        </div>
+        <span id="light-turn-r" class="text-emerald-400/20 text-[10px] font-black leading-none">▶</span>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1">
+        <button id="toggle-abs" type="button" class="toggle-switch is-on rounded-lg border px-1.5 py-0.5 sm:py-1 text-center leading-tight active:scale-95">
+          <div class="text-[8px] sm:text-[9px] font-black text-slate-100">ABS</div>
+          <div id="toggle-abs-state" class="text-[8px] font-extrabold text-emerald-400">ON</div>
+        </button>
+        <button id="toggle-esc" type="button" class="toggle-switch is-on rounded-lg border px-1.5 py-0.5 sm:py-1 text-center leading-tight active:scale-95">
+          <div class="text-[8px] sm:text-[9px] font-black text-slate-100">ESC 横滑り</div>
+          <div id="toggle-esc-state" class="text-[8px] font-extrabold text-emerald-400">ON</div>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-4 gap-1">
+        <button id="btn-trans-mode" type="button" class="rounded bg-slate-800/90 hover:bg-slate-700 border border-cyan-500/50 py-1 text-[8px] sm:text-[9px] font-black text-cyan-300" title="AT/MT (T)">AT</button>
+        <button id="btn-cc" type="button" class="rounded bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 py-1 text-[7px] sm:text-[8px] font-black text-slate-200" title="ACC+自動操舵 (K)">ACC</button>
+        <button id="btn-drive-mode" type="button" class="rounded bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 py-1 text-[8px] sm:text-[9px] font-bold text-amber-300">4H</button>
+        <button id="btn-horn" type="button" class="rounded bg-slate-800/90 hover:bg-slate-700 border border-slate-600/70 py-1 text-[8px] sm:text-[9px] font-bold text-slate-200" title="ホーン (G)">📢</button>
+      </div>
+
+      <div class="grid grid-cols-4 gap-1">
+        <button id="btn-cc-minus" type="button" class="rounded bg-slate-900/90 hover:bg-slate-700 border border-slate-700 py-0.5 text-[8px] sm:text-[9px] font-bold text-slate-300">CC−</button>
+        <button id="btn-cc-plus" type="button" class="rounded bg-slate-900/90 hover:bg-slate-700 border border-slate-700 py-0.5 text-[8px] sm:text-[9px] font-bold text-slate-300">CC＋</button>
+        <button id="btn-gear-toggle" type="button" class="rounded bg-slate-900/90 hover:bg-slate-700 border border-amber-500/40 py-0.5 text-[8px] sm:text-[9px] font-bold text-amber-300">D/R</button>
+        <button id="btn-reset" type="button" class="rounded bg-slate-900/90 hover:bg-slate-700 border border-slate-700 py-0.5 text-[8px] sm:text-[9px] font-bold text-slate-200">復帰</button>
+      </div>
+    </div>
+
+    <!-- Center Zone: RPM + MID (incl. FUEL Gauge!) + Speed -->
+    <div class="col-span-5 md:col-span-6 flex items-center justify-center gap-1.5 sm:gap-3">
+      <!-- Tachometer -->
+      <div class="bezel relative rounded-full w-20 h-20 sm:w-28 sm:h-28 md:w-32 md:h-32 shrink-0 flex items-center justify-center overflow-hidden">
+        <svg viewBox="0 0 120 120" class="w-full h-full">
+          <path d="M22 92 A48 48 0 1 1 98 92" fill="none" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+          <path d="M88 30 A48 48 0 0 1 98 92" fill="none" stroke="#ef4444" stroke-width="5.5" stroke-linecap="round"/>
+          <g id="rpm-ticks" stroke="#cbd5e1" stroke-width="1.5"></g>
+          <text x="60" y="42" text-anchor="middle" fill="#94a3b8" font-size="7" font-weight="800">x1000</text>
+          <text x="60" y="50" text-anchor="middle" fill="#cbd5e1" font-size="7" font-weight="800">RPM</text>
+          <g id="rpm-needle" transform="rotate(-130 60 60)">
+            <line x1="60" y1="66" x2="60" y2="18" stroke="#f97316" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="60" cy="60" r="6" fill="#0f172a" stroke="#f97316" stroke-width="2"/>
+          </g>
+        </svg>
+        <div class="absolute bottom-2 sm:bottom-3.5 text-center leading-none">
+          <div id="dig-rpm" class="font-digital text-[9px] sm:text-xs font-black text-amber-300">850</div>
+        </div>
+      </div>
+
+      <!-- Center MID: Temp + Fuel + Gear + Oil/Batt -->
+      <div class="hidden sm:flex flex-col items-center justify-between w-28 md:w-32 h-28 md:h-32 rounded-xl bg-black/78 border border-slate-700/80 px-2 py-1.5 shadow-inner">
+        <div class="w-full flex items-center justify-between text-[8px] font-bold">
+          <span class="text-slate-400">TEMP</span>
+          <span id="dig-temp" class="font-digital text-emerald-400">88°C</span>
+        </div>
+        <div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
+          <div id="bar-temp" class="h-full bg-emerald-400 transition-all" style="width: 45%"></div>
+        </div>
+
+        <div class="w-full flex items-center justify-between text-[8px] font-bold mt-0.5">
+          <span class="text-slate-400">⛽ FUEL</span>
+          <span id="dig-fuel" class="font-digital text-cyan-300">100%</span>
+        </div>
+        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+          <div id="bar-fuel" class="h-full bg-cyan-400 transition-all" style="width: 100%"></div>
+        </div>
+
+        <div class="text-center leading-none my-0.5">
+          <div id="dig-trans-label" class="text-[7px] text-cyan-300 font-black tracking-wider">AT AUTO</div>
+          <div id="dig-gear" class="font-digital text-xl md:text-2xl font-black text-white">D1</div>
+        </div>
+
+        <div id="mt-shift-row" class="hidden w-full grid grid-cols-2 gap-1">
+          <button id="btn-shift-down" type="button" class="rounded bg-amber-600/85 hover:bg-amber-500 text-slate-950 font-black text-[9px] py-0.5 leading-none">− Q</button>
+          <button id="btn-shift-up" type="button" class="rounded bg-cyan-500/85 hover:bg-cyan-400 text-slate-950 font-black text-[9px] py-0.5 leading-none">+ E</button>
+        </div>
+
+        <div class="w-full flex items-center justify-between text-[8px] font-bold">
+          <span class="text-slate-400">OIL <span id="dig-oil" class="font-digital text-cyan-300">4.2</span></span>
+          <span id="dig-batt" class="font-digital text-emerald-300">13.8V</span>
+        </div>
+      </div>
+
+      <!-- Speedometer -->
+      <div class="bezel relative rounded-full w-20 h-20 sm:w-28 sm:h-28 md:w-32 md:h-32 shrink-0 flex items-center justify-center overflow-hidden">
+        <svg viewBox="0 0 120 120" class="w-full h-full">
+          <path d="M22 92 A48 48 0 1 1 98 92" fill="none" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+          <path d="M22 92 A48 48 0 1 1 98 92" fill="none" stroke="#06b6d4" stroke-width="1.5" stroke-dasharray="2 6" opacity="0.55"/>
+          <g id="spd-ticks" stroke="#cbd5e1" stroke-width="1.5"></g>
+          <text x="60" y="45" text-anchor="middle" fill="#cbd5e1" font-size="7.5" font-weight="800">km/h</text>
+          <g id="spd-needle" transform="rotate(-130 60 60)">
+            <line x1="60" y1="66" x2="60" y2="18" stroke="#22d3ee" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="60" cy="60" r="6" fill="#0f172a" stroke="#22d3ee" stroke-width="2"/>
+          </g>
+        </svg>
+        <div class="absolute bottom-2 sm:bottom-3.5 text-center leading-none">
+          <div id="dig-spd" class="font-digital text-[11px] sm:text-sm font-black text-cyan-300">0</div>
+          <div class="sm:hidden text-[7px] font-bold text-amber-300"><span id="dig-gear-mob">D1</span> · <span id="dig-fuel-mob">⛽100%</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Zone: Built-in Car Navigation / GPS -->
+    <div class="col-span-3 flex flex-col">
+      <button id="navi-card" type="button" class="relative w-full h-24 sm:h-28 md:h-32 rounded-xl overflow-hidden bg-slate-950 border-2 border-slate-500/70 shadow-lg text-left" title="タップで地図ズーム切替">
+        <canvas id="navi-canvas" class="w-full h-full block"></canvas>
+        <div class="absolute top-0 left-0 right-0 flex items-center justify-between px-1.5 py-0.5 bg-gradient-to-r from-blue-900/90 to-slate-950/85 border-b border-cyan-400/30">
+          <div class="flex items-center gap-1 text-cyan-300">
+            <span id="navi-arrow" class="text-xs sm:text-sm font-black leading-none">↑</span>
+            <span id="navi-dist" class="font-digital text-[9px] sm:text-[10px] font-bold text-white">120m</span>
+          </div>
+          <span id="navi-clock" class="font-digital text-[8px] sm:text-[9px] text-slate-200">11:08</span>
+        </div>
+        <div class="absolute bottom-0 left-0 right-0 flex items-center justify-between px-1.5 py-0.5 bg-slate-950/85 text-[8px] sm:text-[9px] font-bold">
+          <span id="navi-heading" class="text-cyan-400">N</span>
+          <span class="text-slate-200 truncate max-w-[65%]" id="navi-stage-short">林道トレイル</span>
+        </div>
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Touch Controls -->
+<div id="touch-controls" class="fixed left-0 right-0 pointer-events-none flex items-end justify-between px-3 sm:px-6" style="bottom: clamp(134px, 24vh, 174px); padding-left: max(0.75rem, env(safe-area-inset-left)); padding-right: max(0.75rem, env(safe-area-inset-right)); z-index: 15;">
+  <div class="flex items-center gap-2 pointer-events-auto">
+    <button id="touch-left" type="button" class="pedal-btn w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-900/60 border-2 border-slate-300/55 backdrop-blur-sm text-white text-2xl font-black shadow-xl flex items-center justify-center active:bg-cyan-500/55">◀</button>
+    <button id="touch-right" type="button" class="pedal-btn w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-900/60 border-2 border-slate-300/55 backdrop-blur-sm text-white text-2xl font-black shadow-xl flex items-center justify-center active:bg-cyan-500/55">▶</button>
+  </div>
+
+  <div class="flex items-end gap-2 pointer-events-auto">
+    <div id="touch-mt-paddles" class="hidden flex flex-col gap-1.5 mr-1">
+      <button id="touch-shift-up" type="button" class="pedal-btn w-12 h-10 rounded-xl bg-cyan-600/80 border border-cyan-200/70 text-slate-950 text-xs font-black shadow-lg">UP+</button>
+      <button id="touch-shift-down" type="button" class="pedal-btn w-12 h-10 rounded-xl bg-amber-600/80 border border-amber-200/70 text-slate-950 text-xs font-black shadow-lg">DN−</button>
+    </div>
+    <button id="touch-brake" type="button" class="pedal-btn w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-red-950/75 border-2 border-red-400/70 backdrop-blur-sm text-red-100 font-black shadow-xl flex flex-col items-center justify-center active:bg-red-600/85">
+      <span class="text-xs sm:text-sm">BRAKE</span>
+      <span class="text-[8px] opacity-85">ブレーキ</span>
+    </button>
+    <button id="touch-gas" type="button" class="pedal-btn w-16 h-24 sm:w-20 sm:h-28 rounded-2xl bg-emerald-950/75 border-2 border-emerald-400/70 backdrop-blur-sm text-emerald-100 font-black shadow-xl flex flex-col items-center justify-center active:bg-emerald-500/85">
+      <span class="text-xs sm:text-sm">GAS</span>
+      <span class="text-[8px] opacity-85">アクセル</span>
+    </button>
+  </div>
+</div>
+
+<!-- Start / Title & Stage Select Modal -->
+<div id="menu-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/68 backdrop-blur-sm p-3 sm:p-6">
+  <div class="w-full max-w-2xl max-h-[92dvh] overflow-y-auto modal-scroll rounded-2xl bg-slate-900/95 border border-slate-600/80 shadow-2xl p-4 sm:p-6">
+    <div class="flex items-center justify-between gap-3 border-b border-slate-700/80 pb-3">
+      <div>
+        <div class="font-digital text-[10px] sm:text-xs font-bold tracking-[0.22em] text-amber-400">REALISTIC 4WD · CITY · EXPRESSWAY</div>
+        <h1 class="text-xl sm:text-2xl font-black tracking-tight text-white">EXTREME 4WD & 高速道路・街ドライブ</h1>
+      </div>
+      <button id="btn-close-menu" type="button" class="hidden rounded-lg bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-xs font-bold text-slate-200 border border-slate-600">閉じる</button>
+    </div>
+
+    <div class="mt-4">
+      <div class="text-[11px] font-bold text-slate-400 mb-1.5">走行モード</div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="mode-race" type="button" class="rounded-xl border-2 border-amber-400 bg-amber-500/15 px-3 py-2 text-left transition">
+          <div class="text-sm font-black text-amber-300">🏁 レースモード</div>
+          <div class="text-[10px] text-slate-300">AIライバル3台と広大コースで2周バトル</div>
+        </button>
+        <button id="mode-free" type="button" class="rounded-xl border-2 border-slate-700 bg-slate-800/60 px-3 py-2 text-left transition">
+          <div class="text-sm font-black text-slate-200">🧭 フリー走行</div>
+          <div class="text-[10px] text-slate-400">ETC・PA給油・自動追従ACC+LKAを体感</div>
+        </button>
+      </div>
+    </div>
+
+    <div class="mt-4">
+      <div class="text-[11px] font-bold text-slate-400 mb-1.5">ステージ選択（全7ステージ・広大マップ）</div>
+      <div id="stage-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+    </div>
+
+    <div class="mt-4 rounded-xl bg-slate-950/70 border border-slate-800 p-3 text-[11px] text-slate-300 grid grid-cols-2 gap-x-4 gap-y-1">
+      <div><span class="text-cyan-300 font-bold">走行:</span> W/S・↑↓ / A/D・←→</div>
+      <div><span class="text-emerald-300 font-bold">自動運転:</span> K ACC追従＋自動操舵</div>
+      <div><span class="text-amber-300 font-bold">AT/MT:</span> T切替 ・ Q/E シフト</div>
+      <div><span class="text-sky-300 font-bold">装備:</span> Lライト Pワイパー Hハザード Gホーン</div>
+      <div><span class="text-amber-300 font-bold">安全装置:</span> B ABS ・ V ESC</div>
+      <div><span class="text-pink-300 font-bold">高速/燃料:</span> ETCカード ・ PA給油</div>
+    </div>
+
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+      <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+        <input id="chk-touch" type="checkbox" class="rounded accent-cyan-400 w-4 h-4" checked>
+        <span>画面タッチ操作を表示</span>
+      </label>
+      <button id="btn-start-drive" type="button" class="w-full sm:w-auto rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-sm px-6 py-3 shadow-lg shadow-amber-500/25 active:scale-95 transition">
+        エンジン始動 ＆ スタート
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Real-Car OBD / Engine Error Diagnostic Screen -->
+<div id="obd-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/82 backdrop-blur-md p-3 sm:p-5">
+  <div class="w-full max-w-xl max-h-[90dvh] overflow-y-auto modal-scroll rounded-2xl bg-[#0c121b] border-2 border-amber-500/60 shadow-2xl p-4 sm:p-5">
+    <div class="flex items-center justify-between border-b border-slate-700/80 pb-2.5">
+      <div>
+        <div class="font-digital text-[10px] font-bold text-amber-400 tracking-widest">ON-BOARD DIAGNOSTICS // OBD-II</div>
+        <h2 class="text-lg font-black text-white">車両エラー・診断モニター</h2>
+      </div>
+      <button id="btn-close-obd" type="button" class="rounded-lg bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-xs font-bold border border-slate-600">閉じる</button>
+    </div>
+
+    <div class="grid grid-cols-5 gap-1.5 mt-3">
+      <div class="rounded-lg bg-slate-900 border border-slate-700/70 p-2 text-center">
+        <div class="text-[8px] text-slate-400 font-bold">水温</div>
+        <div id="obd-temp" class="font-digital text-xs font-black text-emerald-400">88°C</div>
+      </div>
+      <div class="rounded-lg bg-slate-900 border border-slate-700/70 p-2 text-center">
+        <div class="text-[8px] text-slate-400 font-bold">油圧</div>
+        <div id="obd-oil" class="font-digital text-xs font-black text-cyan-300">4.2b</div>
+      </div>
+      <div class="rounded-lg bg-slate-900 border border-slate-700/70 p-2 text-center">
+        <div class="text-[8px] text-slate-400 font-bold">電圧</div>
+        <div id="obd-batt" class="font-digital text-xs font-black text-emerald-300">13.8V</div>
+      </div>
+      <div class="rounded-lg bg-slate-900 border border-slate-700/70 p-2 text-center">
+        <div class="text-[8px] text-slate-400 font-bold">燃料</div>
+        <div id="obd-fuel" class="font-digital text-xs font-black text-cyan-300">100%</div>
+      </div>
+      <div class="rounded-lg bg-slate-900 border border-slate-700/70 p-2 text-center">
+        <div class="text-[8px] text-slate-400 font-bold">健全性</div>
+        <div id="obd-health" class="font-digital text-xs font-black text-white">100%</div>
+      </div>
+    </div>
+
+    <div class="mt-3">
+      <div class="text-[11px] font-bold text-slate-300 mb-1.5">現在のエラーコード (DTC)</div>
+      <div id="obd-fault-list" class="space-y-2"></div>
+    </div>
+
+    <div class="mt-3 flex gap-2">
+      <button id="btn-repair-all" type="button" class="flex-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs py-2.5 shadow-lg active:scale-95 transition">
+        🔧 故障リセット ＆ 整備
+      </button>
+      <button id="btn-obd-refuel" type="button" class="rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-black text-xs px-4 py-2.5 shadow-lg active:scale-95 transition">
+        ⛽ 満タン給油
+      </button>
+    </div>
+
+    <div class="mt-4 pt-3 border-t border-slate-800">
+      <div class="text-[10px] font-bold text-slate-400 mb-1.5">エラー画面テスト（強制発生させて確認）</div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+        <button data-fault="P0217" type="button" class="fault-test-btn rounded-lg bg-red-950/70 hover:bg-red-900/80 border border-red-500/40 px-2 py-1.5 text-[10px] font-bold text-red-200">オーバーヒート</button>
+        <button data-fault="P0300" type="button" class="fault-test-btn rounded-lg bg-amber-950/70 hover:bg-amber-900/80 border border-amber-500/40 px-2 py-1.5 text-[10px] font-bold text-amber-200">エンジン失火</button>
+        <button data-fault="P0520" type="button" class="fault-test-btn rounded-lg bg-red-950/70 hover:bg-red-900/80 border border-red-500/40 px-2 py-1.5 text-[10px] font-bold text-red-200">油圧低下警告</button>
+        <button data-fault="C0035" type="button" class="fault-test-btn rounded-lg bg-amber-950/70 hover:bg-amber-900/80 border border-amber-500/40 px-2 py-1.5 text-[10px] font-bold text-amber-200">ABSセンサー異常</button>
+        <button data-fault="U0121" type="button" class="fault-test-btn rounded-lg bg-amber-950/70 hover:bg-amber-900/80 border border-amber-500/40 px-2 py-1.5 text-[10px] font-bold text-amber-200">ESC制御エラー</button>
+        <button data-fault="P0562" type="button" class="fault-test-btn rounded-lg bg-red-950/70 hover:bg-red-900/80 border border-red-500/40 px-2 py-1.5 text-[10px] font-bold text-red-200">バッテリー異常</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Car Navigation Destination & Zoom Modal -->
+<div id="navi-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/78 backdrop-blur-md p-3 sm:p-5">
+  <div class="w-full max-w-md max-h-[88dvh] overflow-y-auto modal-scroll rounded-2xl bg-[#071522] border-2 border-cyan-500/70 shadow-2xl p-4">
+    <div class="flex items-center justify-between border-b border-cyan-900/80 pb-2.5">
+      <div>
+        <div class="font-digital text-[10px] font-bold text-cyan-400 tracking-widest">GPS CAR NAVIGATION</div>
+        <h2 class="text-base sm:text-lg font-black text-white">目的地設定・地図ズーム</h2>
+      </div>
+      <button id="btn-close-navi" type="button" class="rounded-lg bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-xs font-bold border border-slate-600">閉じる</button>
+    </div>
+
+    <div class="mt-3 flex items-center justify-between gap-2">
+      <span class="text-[11px] font-bold text-slate-300">地図ズーム:</span>
+      <div class="flex gap-1.5">
+        <button data-zoom="1" type="button" class="navi-zoom-btn rounded-lg bg-cyan-600 text-slate-950 px-2.5 py-1 text-[10px] font-black">拡大</button>
+        <button data-zoom="2" type="button" class="navi-zoom-btn rounded-lg bg-slate-800 text-slate-200 px-2.5 py-1 text-[10px] font-bold border border-slate-600">中域</button>
+        <button data-zoom="3" type="button" class="navi-zoom-btn rounded-lg bg-slate-800 text-slate-200 px-2.5 py-1 text-[10px] font-bold border border-slate-600">広域</button>
+      </div>
+    </div>
+
+    <div class="mt-3">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-[11px] font-bold text-cyan-300">目的地を選択（ACCオンで自動到着！）</span>
+        <button id="btn-clear-dest" type="button" class="text-[10px] font-bold text-amber-300 hover:underline">解除</button>
+      </div>
+      <div id="navi-dest-list" class="space-y-1.5"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Race Finish Modal -->
+<div id="finish-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/82 backdrop-blur-md p-4">
+  <div class="w-full max-w-md rounded-2xl bg-slate-900 border-2 border-amber-400 p-6 text-center shadow-2xl">
+    <div class="font-digital text-xs font-bold tracking-widest text-amber-400">RACE FINISHED</div>
+    <div id="finish-rank" class="font-digital text-5xl font-black text-white mt-2">1st</div>
+    <div id="finish-stage" class="text-sm font-bold text-slate-300 mt-1">林道トレイル</div>
+    <div class="mt-4 rounded-xl bg-slate-950 border border-slate-800 p-3 flex justify-around">
+      <div><div class="text-[10px] text-slate-400 font-bold">TOTAL TIME</div><div id="finish-time" class="font-digital text-lg font-black text-cyan-300">01:24.5</div></div>
+      <div><div class="text-[10px] text-slate-400 font-bold">発生エラー</div><div id="finish-errors" class="font-digital text-lg font-black text-amber-300">0</div></div>
+    </div>
+    <div class="mt-5 grid grid-cols-2 gap-2">
+      <button id="btn-retry-race" type="button" class="rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 py-2.5 text-sm font-bold text-white">もう一度走る</button>
+      <button id="btn-next-stage" type="button" class="rounded-xl bg-amber-500 hover:bg-amber-400 py-2.5 text-sm font-black text-slate-950">次のステージ</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================
+  // 1. STAGE DEFINITIONS (7 Stages: 5 Off-Road + City + Highway/ETC/PA)
+  // =========================================================
+  const STAGES = [
+    {
+      id: 0, name: '林道トレイル', desc: '広大な赤土と松林のダート。木漏れ日と長いコーナー。',
+      badge: '#22c55e', skyTop: 0x2f74c0, skyMid: 0x7cb8e8, skyBottom: 0xe6f2ff, fogColor: 0xcbe0d4, fogNear: 120, fogFar: 620,
+      sunColor: 0xfff7e6, sunInt: 1.45, ambientInt: 0.78, groundBase: '#4f7339', groundAlt: '#6c5236', trackColor: '#8d6442', mountainColor: 0x4b6a55,
+      grip: 0.80, drag: 0.12, bumpAmp: 0.36, hillAmp: 7.5, propType: 'pine', particleColor: 0xa67c52, splatterColor: 'rgba(115, 76, 44, 0.7)',
+      radiusX: 225, radiusZ: 190, freqA: 2, freqB: 3, wobble: 42
+    },
+    {
+      id: 1, name: 'ロッキーキャニオン', desc: '赤岩峡谷のロングコース。激しい段差と岩場で迫力満点。',
+      badge: '#f97316', skyTop: 0x2462a6, skyMid: 0x8bb6db, skyBottom: 0xfde2bf, fogColor: 0xe0b996, fogNear: 110, fogFar: 600,
+      sunColor: 0xffdeb3, sunInt: 1.55, ambientInt: 0.72, groundBase: '#b56441', groundAlt: '#82442c', trackColor: '#a8603c', mountainColor: 0x8c462e,
+      grip: 0.84, drag: 0.15, bumpAmp: 0.68, hillAmp: 11.0, propType: 'rock', particleColor: 0xd18258, splatterColor: 'rgba(150, 78, 46, 0.68)',
+      radiusX: 245, radiusZ: 205, freqA: 3, freqB: 4, wobble: 48
+    },
+    {
+      id: 2, name: 'マッドボグ', desc: '広大な泥沼湿地帯。泥しぶきとスリップの連続。',
+      badge: '#a16207', skyTop: 0x5c6b73, skyMid: 0x8fa1a8, skyBottom: 0xc9d4d4, fogColor: 0xaab5ad, fogNear: 95, fogFar: 520,
+      sunColor: 0xeef2ee, sunInt: 1.05, ambientInt: 0.88, groundBase: '#455436', groundAlt: '#443222', trackColor: '#4e3724', mountainColor: 0x4b5646,
+      grip: 0.48, drag: 0.30, bumpAmp: 0.48, hillAmp: 4.5, propType: 'swamp', particleColor: 0x4e3522, splatterColor: 'rgba(60, 39, 22, 0.8)',
+      radiusX: 215, radiusZ: 195, freqA: 2, freqB: 5, wobble: 38
+    },
+    {
+      id: 3, name: 'スノーマウンテン', desc: '氷結の巨大雪山峠。ABS・ESCがピカピカ連続作動！',
+      badge: '#38bdf8', skyTop: 0x1d5fd1, skyMid: 0x7ab8fa, skyBottom: 0xf0f9ff, fogColor: 0xe6f2fc, fogNear: 110, fogFar: 590,
+      sunColor: 0xffffff, sunInt: 1.5, ambientInt: 0.92, groundBase: '#eff5fa', groundAlt: '#d4e1ec', trackColor: '#c3d5e6', mountainColor: 0xb6cbe0,
+      grip: 0.31, drag: 0.14, bumpAmp: 0.32, hillAmp: 9.5, propType: 'snowpine', particleColor: 0xf8fafc, splatterColor: 'rgba(226, 238, 248, 0.72)',
+      radiusX: 255, radiusZ: 205, freqA: 3, freqB: 2, wobble: 52
+    },
+    {
+      id: 4, name: 'デザートデューン', desc: '黄金色の巨大砂丘。雄大なアップダウンと大ジャンプ！',
+      badge: '#eab308', skyTop: 0x2c6eb5, skyMid: 0xd99b66, skyBottom: 0xffe4b5, fogColor: 0xf0cfa2, fogNear: 120, fogFar: 620,
+      sunColor: 0xffcf94, sunInt: 1.55, ambientInt: 0.78, groundBase: '#ddb06f', groundAlt: '#c48f4c', trackColor: '#cca05f', mountainColor: 0xc28e54,
+      grip: 0.56, drag: 0.24, bumpAmp: 0.42, hillAmp: 13.5, propType: 'palm', particleColor: 0xe8be7d, splatterColor: 'rgba(198, 150, 82, 0.5)',
+      radiusX: 260, radiusZ: 220, freqA: 2, freqB: 3, wobble: 54
+    },
+    {
+      id: 5, name: '街・シティコース', desc: '一般車16台が走行する市街地周回！ビル群・給油所完備。',
+      badge: '#06b6d4', skyTop: 0x2471cc, skyMid: 0x6fb1f0, skyBottom: 0xdceeff, fogColor: 0xd2e4f5, fogNear: 140, fogFar: 650,
+      sunColor: 0xfffaf0, sunInt: 1.5, ambientInt: 0.88, groundBase: '#5d7a4f', groundAlt: '#526b46', trackColor: '#3f4652', mountainColor: 0x6c86a3,
+      grip: 0.96, drag: 0.06, bumpAmp: 0.02, hillAmp: 0.6, propType: 'city', particleColor: 0xd1d5db, splatterColor: 'rgba(180, 195, 210, 0.35)',
+      radiusX: 245, radiusZ: 210, freqA: 2, freqB: 2, wobble: 24, isCity: true, trafficCount: 16
+    },
+    {
+      id: 6, name: '高速道路・ETC/PA', desc: '開閉するETCゲート＆パーキングエリア給油所付き高速周回！',
+      badge: '#10b981', skyTop: 0x1b5ec2, skyMid: 0x67b0ed, skyBottom: 0xe0f2fe, fogColor: 0xd6eaf8, fogNear: 150, fogFar: 690,
+      sunColor: 0xfffcf5, sunInt: 1.55, ambientInt: 0.9, groundBase: '#4f7343', groundAlt: '#436438', trackColor: '#373e48', mountainColor: 0x5c7c99,
+      grip: 0.98, drag: 0.05, bumpAmp: 0.01, hillAmp: 1.8, propType: 'highway', particleColor: 0xe2e8f0, splatterColor: 'rgba(180, 195, 210, 0.3)',
+      radiusX: 295, radiusZ: 235, freqA: 2, freqB: 2, wobble: 18, isCity: true, isHighway: true, trafficCount: 14
+    }
+  ];
+
+  const FAULT_DB = {
+    P0217: { title: '冷却水オーバーヒート警告', severity: 'CRITICAL', desc: 'エンジン水温が危険域に到達。出力制限（リンプモード）作動中。', action: 'アクセルを緩めるか、PA休憩・診断画面で緊急冷却を実行してください。' },
+    P0300: { title: 'エンジン失火検知 (MISFIRE)', severity: 'WARNING', desc: '高回転の連続負荷により複数シリンダーで失火を検知。', action: '回転数を下げ、診断画面で点火系をリセットしてください。' },
+    P0520: { title: 'エンジン油圧低下警告', severity: 'CRITICAL', desc: '激しい衝撃またはオイル偏りにより油圧が規定値を下回りました。', action: '直ちに停車し、診断画面から整備を実行してください。' },
+    C0035: { title: 'ABS車輪速センサー異常', severity: 'WARNING', desc: '悪路衝撃により車輪速信号が喪失。ABSが一時的に無効化されています。', action: 'ブレーキロックに注意。診断画面でセンサーをリセットしてください。' },
+    U0121: { title: 'ESC横滑り防止システム通信異常', severity: 'WARNING', desc: '姿勢制御ユニットとの通信エラー。ESCが自動停止しています。', action: 'コーナー進入時は減速してください。' },
+    P0562: { title: 'バッテリー電圧低下 / オルタネーター', severity: 'CRITICAL', desc: '充電電圧が11.5V未満に低下。メーター照明が減光しています。', action: '電装品負荷を抑え、診断画面でシステムを再充電してください。' }
+  };
+
+  // Japanese Voice Helper (GC-safe utterance + never interrupts mid-speech!)
+  const activeUtterances = new Set();
+  let duckTimer = null;
+  function speakJa(text) {
+    try {
+      if (sound.muted || !state.voiceEnabled || !('speechSynthesis' in window)) return;
+      const synth = window.speechSynthesis;
+      // Don't cut off a previous announcement mid-sentence unless stuck
+      if (synth.speaking && activeUtterances.size > 0) {
+        return;
+      }
+      sound.ducking = true;
+      clearTimeout(duckTimer);
+
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'ja-JP';
+      u.rate = 1.0;
+      u.volume = 0.92;
+      // Pin reference to prevent Chrome/Safari garbage collection cutting speech short!
+      activeUtterances.add(u);
+
+      const finish = () => {
+        activeUtterances.delete(u);
+        clearTimeout(duckTimer);
+        if (activeUtterances.size === 0) {
+          sound.ducking = false;
+          // iOS/iPadOS Safari permanently mutes the old AudioContext output route after TTS even when state==='running'.
+          // Always rebuild a fresh AudioContext right after the announcement ends!
+          setTimeout(() => {
+            if (!sound.muted && !sound.ducking) {
+              sound.resetContext();
+            }
+          }, 260);
+        }
+      };
+      u.onend = finish;
+      u.onerror = finish;
+      // Generous fallback only if browser fails to emit onend
+      duckTimer = setTimeout(finish, 9000);
+
+      // Slight delay after cancel() avoids Chromium/iOS dropping the queued utterance
+      setTimeout(() => {
+        try {
+          if (synth.paused) synth.resume();
+          synth.speak(u);
+        } catch (_) { finish(); }
+      }, 60);
+    } catch (_) {
+      sound.ducking = false;
+      sound.ensureRunning();
+    }
+  }
+
+  // =========================================================
+  // 2. PHYSICALLY MODELED 4-STROKE COMBUSTION PCM ENGINE AUDIO
+  //    (With auto-resume watchdog fixing iOS/Chrome speech interruption!)
+  // =========================================================
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+      this.ready = false;
+      this.ducking = false;
+      this.lastAbsTick = 0;
+      this.lastChime = 0;
+      this.lastFuelChime = 0;
+      this.lastWatchdog = 0;
+      this.lastCtxTime = -1;
+      this.stallSince = 0;
+    }
+
+    ensureRunning() {
+      if (!this.ctx) return;
+      if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') {
+        this.ctx.resume().catch(() => {});
+      }
+    }
+
+    // Generate authentic 4-stroke V6 combustion-cycle waveform PCM buffer
+    // Bake 12 full engine cycles into 1s so playbackRate stays safely in 0.55 - 3.3!
+    buildCombustionBuffer(sr) {
+      const cycles = 12;
+      const len = sr * 1;
+      const buf = this.ctx.createBuffer(1, len, sr);
+      const d = buf.getChannelData(0);
+      const cylPhases = [0.0, 0.165, 0.335, 0.5, 0.67, 0.832];
+      const cylWeights = [1.0, 0.88, 0.96, 0.92, 0.98, 0.86];
+      for (let i = 0; i < len; i++) {
+        const phase = ((i / len) * cycles) % 1;
+        let sample = 0;
+        for (let c = 0; c < cylPhases.length; c++) {
+          let dist = phase - cylPhases[c];
+          if (dist < 0) dist += 1;
+          if (dist < 0.18) {
+            const env = Math.pow(dist / 0.18, 0.32) * Math.exp(-dist * 24.0);
+            sample += env * cylWeights[c] * Math.sin(dist * 115.0);
+          }
+        }
+        const sub = Math.sin(phase * Math.PI * 2 * 2) * 0.24;
+        const grit = (Math.random() * 2 - 1) * 0.075;
+        d[i] = Math.max(-1, Math.min(1, sample * 0.95 + sub + grit));
+      }
+      return buf;
+    }
+
+    // Hard reset if iOS/Chrome permanently stalls AudioContext after speechSynthesis
+    resetContext() {
+      try { if (this.ctx) this.ctx.close().catch(() => {}); } catch (_) {}
+      this.ctx = null;
+      this.ready = false;
+      this.lastCtxTime = -1;
+      this.stallSince = 0;
+      this.init();
+    }
+
+    createDistortionCurve(amount) {
+      const n = 256;
+      const curve = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const x = (i * 2) / n - 1;
+        curve[i] = ((Math.PI + amount) * x) / (Math.PI + amount * Math.abs(x));
+      }
+      return curve;
+    }
+
+    init() {
+      if (this.ready) {
+        this.ensureRunning();
+        return;
+      }
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+
+        // Real-time looped combustion PCM sampler pitched by RPM
+        const combBuf = this.buildCombustionBuffer(this.ctx.sampleRate);
+        this.combSrc = this.ctx.createBufferSource();
+        this.combSrc.buffer = combBuf;
+        this.combSrc.loop = true;
+        this.combSrc.playbackRate.value = 1.0;
+
+        // Second offset cylinder bank for thick stereo-like 4x4 exhaust growl
+        this.combSrc2 = this.ctx.createBufferSource();
+        this.combSrc2.buffer = combBuf;
+        this.combSrc2.loop = true;
+        this.combSrc2.playbackRate.value = 0.503;
+
+        this.bankMix = this.ctx.createGain();
+        this.bankMix.gain.value = 0.85;
+        this.bank2Gain = this.ctx.createGain();
+        this.bank2Gain.gain.value = 0.55;
+
+        // Exhaust manifold body resonance (warm chesty thump)
+        this.bodyFilter = this.ctx.createBiquadFilter();
+        this.bodyFilter.type = 'peaking';
+        this.bodyFilter.frequency.value = 115;
+        this.bodyFilter.Q.value = 1.8;
+        this.bodyFilter.gain.value = 7;
+
+        // Soft exhaust saturation
+        this.shaper = this.ctx.createWaveShaper();
+        this.shaper.curve = this.createDistortionCurve(12);
+
+        // Dynamic throttle intake/exhaust lowpass filter
+        this.engineFilter = this.ctx.createBiquadFilter();
+        this.engineFilter.type = 'lowpass';
+        this.engineFilter.frequency.value = 340;
+        this.engineFilter.Q.value = 1.9;
+
+        this.engineGain = this.ctx.createGain();
+        this.engineGain.gain.value = 0;
+
+        this.combSrc.connect(this.bankMix);
+        this.combSrc2.connect(this.bank2Gain);
+        this.bank2Gain.connect(this.bankMix);
+        this.bankMix.connect(this.bodyFilter);
+        this.bodyFilter.connect(this.shaper);
+        this.shaper.connect(this.engineFilter);
+        this.engineFilter.connect(this.engineGain);
+        this.engineGain.connect(this.ctx.destination);
+
+        this.combSrc.start();
+        this.combSrc2.start();
+
+        // Turbocharger spool whistle
+        this.turboOsc = this.ctx.createOscillator();
+        this.turboOsc.type = 'sine';
+        this.turboOsc.frequency.value = 1400;
+        this.turboGain = this.ctx.createGain();
+        this.turboGain.gain.value = 0;
+        this.turboOsc.connect(this.turboGain);
+        this.turboGain.connect(this.ctx.destination);
+        this.turboOsc.start();
+
+        // Tire skid / wind noise
+        const bufSize = this.ctx.sampleRate * 1.5;
+        const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buf; noise.loop = true;
+
+        this.skidFilter = this.ctx.createBiquadFilter();
+        this.skidFilter.type = 'bandpass'; this.skidFilter.frequency.value = 750; this.skidFilter.Q.value = 1.1;
+        this.skidGain = this.ctx.createGain(); this.skidGain.gain.value = 0;
+        noise.connect(this.skidFilter); this.skidFilter.connect(this.skidGain); this.skidGain.connect(this.ctx.destination);
+        noise.start();
+
+        // Auto-recover if speechSynthesis interrupts AudioContext on mobile/desktop
+        this.ctx.onstatechange = () => {
+          if (this.ctx && !this.ducking && (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') && !this.muted) {
+            setTimeout(() => this.ensureRunning(), 100);
+          }
+        };
+
+        this.ready = true;
+      } catch (_) {}
+    }
+
+    update(rpm, throttle, slipAmount, absActive, speedKmh, misfire, hasFuel) {
+      if (!this.ready || !this.ctx) return;
+
+      // Continuous watchdog + stall detector to revive audio right after announcements!
+      const nowPerf = performance.now();
+      const now = this.ctx.currentTime;
+      if (!this.muted && !this.ducking) {
+        if (this.ctx.state !== 'running' && nowPerf - this.lastWatchdog > 250) {
+          this.lastWatchdog = nowPerf;
+          this.ensureRunning();
+        }
+        if (now === this.lastCtxTime) {
+          if (this.stallSince === 0) this.stallSince = nowPerf;
+          else if (nowPerf - this.stallSince > 900) {
+            this.resetContext();
+            return;
+          }
+        } else {
+          this.lastCtxTime = now;
+          this.stallSince = 0;
+        }
+      }
+
+      if (this.muted || !hasFuel) {
+        this.engineGain.gain.setTargetAtTime(0, now, 0.08);
+        this.turboGain.gain.setTargetAtTime(0, now, 0.08);
+        this.skidGain.gain.setTargetAtTime(0, now, 0.06);
+        return;
+      }
+
+      const safeRpm = Number.isFinite(rpm) ? Math.max(0, Math.min(8000, rpm)) : 850;
+      const safeThr = Number.isFinite(throttle) ? Math.max(0, Math.min(1, throttle)) : 0;
+      // Safe, natural 0.55 - 3.35 playbackRate (12 combustion cycles baked into 1s buffer!)
+      const rate = 0.55 + (safeRpm / 8000) * 2.8;
+      const sputter = misfire && Math.random() < 0.2 ? 0.45 : 1.0;
+
+      this.combSrc.playbackRate.setTargetAtTime(rate * sputter, now, 0.03);
+      this.combSrc2.playbackRate.setTargetAtTime(rate * 0.503 * sputter, now, 0.035);
+
+      const cutoff = 260 + (safeRpm / 8000) * 1650 + safeThr * 680;
+      this.engineFilter.frequency.setTargetAtTime(cutoff, now, 0.04);
+
+      const duckMul = this.ducking ? 0.35 : 1.0;
+      const targetVol = (0.14 + safeThr * 0.16 + (safeRpm / 8000) * 0.11) * sputter * duckMul;
+      this.engineGain.gain.setTargetAtTime(targetVol, now, 0.045);
+
+      // Turbo spool whistle above 2800 RPM
+      const turboOn = safeRpm > 2800 ? Math.min(1, (safeRpm - 2800) / 4200) * safeThr : 0;
+      this.turboOsc.frequency.setTargetAtTime(1400 + (safeRpm / 8000) * 2300, now, 0.07);
+      this.turboGain.gain.setTargetAtTime(turboOn * 0.015 * duckMul, now, 0.09);
+
+      const skidVol = Math.min(0.11, slipAmount * 0.075 + Math.min(0.032, speedKmh * 0.00024)) * duckMul;
+      this.skidGain.gain.setTargetAtTime(skidVol, now, 0.06);
+      this.skidFilter.frequency.setTargetAtTime(440 + Math.min(920, slipAmount * 680), now, 0.06);
+
+      if (absActive && now - this.lastAbsTick > 0.075) {
+        this.lastAbsTick = now;
+        this.playAbsTick();
+      }
+    }
+
+    playShiftPop() {
+      if (!this.ready || this.muted) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(140, now);
+      osc.frequency.exponentialRampToValueAtTime(48, now + 0.09);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 0.11);
+    }
+
+    playAbsTick() {
+      if (!this.ready || this.muted) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(165, now);
+      osc.frequency.exponentialRampToValueAtTime(75, now + 0.03);
+      gain.gain.setValueAtTime(0.045, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 0.04);
+    }
+
+    playHorn() {
+      if (!this.ready || this.muted) return;
+      const now = this.ctx.currentTime;
+      [392, 493.88].forEach((freq) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.055, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = 'lowpass'; filt.frequency.value = 1600;
+        osc.connect(filt); filt.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.35);
+      });
+    }
+
+    playRelayTick(high) {
+      if (!this.ready || this.muted) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(high ? 920 : 680, now);
+      gain.gain.setValueAtTime(0.025, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 0.03);
+    }
+
+    playWarningChime() {
+      if (!this.ready || this.muted) return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastChime < 0.8) return;
+      this.lastChime = now;
+      [0, 0.14].forEach((offset) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(offset === 0 ? 880 : 660, now + offset);
+        gain.gain.setValueAtTime(0.08, now + offset);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.12);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now + offset); osc.stop(now + offset + 0.13);
+      });
+    }
+
+    playEtcChime() {
+      if (!this.ready || this.muted) return;
+      const now = this.ctx.currentTime;
+      [1046, 1318].forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.09);
+        gain.gain.setValueAtTime(0.08, now + i * 0.09);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.1);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now + i * 0.09); osc.stop(now + i * 0.09 + 0.11);
+      });
+    }
+
+    playBeep(freq = 520, dur = 0.12) {
+      if (!this.ready || this.muted) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.075, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + dur + 0.01);
+    }
+
+    playThud(intensity = 0.5) {
+      if (!this.ready || this.muted) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(110, now);
+      osc.frequency.exponentialRampToValueAtTime(34, now + 0.14);
+      gain.gain.setValueAtTime(Math.min(0.18, 0.06 + intensity * 0.1), now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 0.16);
+    }
+
+    toggleMute() { this.muted = !this.muted; return this.muted; }
+  }
+
+  const sound = new SoundEngine();
+
+  // =========================================================
+  // 3. STATE
+  // =========================================================
+  const state = {
+    started: false,
+    paused: false,
+    stageIdx: 0,
+    mode: 'race',
+    cameraMode: 0,
+    driveMode: '4H',
+    transMode: 'AT',
+    gearDir: 'D',
+    manualGear: 1,
+    prevGear: 1,
+    cruiseOn: false,
+    cruiseSpeed: 70,
+    followingDist: null,
+    engineStalled: false,
+    emergencyPullover: false, // false | 'pulling' | 'stopped'
+    destination: null, // { name, x, z, trackIdx, isSide }
+    destArrived: false,
+    lightsOn: false,
+    wiperOn: false,
+    hazardOn: false,
+    voiceEnabled: true,
+    etcCardInserted: true,
+    etcTotalPaid: 0,
+    etcLastTrigger: 0,
+    absEnabled: true,
+    escEnabled: true,
+    absActive: false,
+    escActive: false,
+    naviZoom: 1,
+    totalLaps: 2,
+    raceCountdown: 0,
+    raceStarted: false,
+    raceFinished: false,
+    raceTime: 0,
+    currentLap: 1,
+    nextCheckpoint: 0,
+    errorCount: 0,
+    lastFaultTime: {},
+    lastHazardTick: 0,
+
+    // Fuel
+    fuel: 100, // 0..100%
+    lowFuelWarned: false,
+
+    // Physics
+    x: 0, y: 0, z: 0,
+    vx: 0, vy: 0, vz: 0,
+    heading: 0,
+    yawRate: 0,
+    steerAngle: 0,
+    speedKmh: 0,
+    rpm: 850,
+    gear: 1,
+    roll: 0,
+    pitch: 0,
+    suspBounce: 0,
+    slipRatio: 0,
+    throttle: 0,
+    brake: 0,
+
+    coolantTemp: 87,
+    oilPressure: 4.2,
+    batteryVolt: 13.8,
+    engineHealth: 100,
+    redlineTimer: 0,
+    faults: new Map(),
+
+    input: { gas: false, brake: false, left: false, right: false }
+  };
+
+  // =========================================================
+  // 4. THREE.JS RENDERER & WORLD OBJECTS
+  // =========================================================
+  const container = document.getElementById('canvas-container');
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+  container.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.2, 1200);
+
+  const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x5c4a35, 0.9);
+  scene.add(hemiLight);
+  const sunLight = new THREE.DirectionalLight(0xfff7e6, 1.45);
+  sunLight.position.set(160, 220, 120);
+  scene.add(sunLight);
+
+  let worldGroup = new THREE.Group();
+  scene.add(worldGroup);
+
+  let trackPoints = [];
+  let checkpointGates = [];
+  let rivalCars = [];
+  let trafficCars = [];
+  let etcGates = [];
+  let paStations = [];
+  let destinations = [];
+  let destBeacon = null;
+  let particleMesh = null;
+  let particlePositions = null;
+  let particleVel = [];
+  let skyMesh = null;
+
+  const playerCar = createOffroadTruck(0xdc2626);
+  scene.add(playerCar.group);
+
+  function buildSky(stage) {
+    if (skyMesh) scene.remove(skyMesh);
+    const cvs = document.createElement('canvas');
+    cvs.width = 512; cvs.height = 256;
+    const ctx = cvs.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, '#' + stage.skyTop.toString(16).padStart(6, '0'));
+    grad.addColorStop(0.36, '#' + stage.skyMid.toString(16).padStart(6, '0'));
+    grad.addColorStop(0.60, '#' + stage.skyBottom.toString(16).padStart(6, '0'));
+    grad.addColorStop(1, '#' + stage.skyBottom.toString(16).padStart(6, '0'));
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 256);
+
+    for (let i = 0; i < 42; i++) {
+      const cx = Math.random() * 512, cy = 42 + Math.random() * 68;
+      const rx = 20 + Math.random() * 52, ry = 7 + Math.random() * 14;
+      const cg = ctx.createRadialGradient(cx, cy, 2, cx, cy, rx);
+      cg.addColorStop(0, stage.id === 2 ? 'rgba(235,240,242,0.55)' : 'rgba(255,255,255,0.68)');
+      cg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = cg;
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx);
+      ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+
+    const sg = ctx.createRadialGradient(340, 68, 4, 340, 68, 48);
+    sg.addColorStop(0, 'rgba(255,253,235,1)');
+    sg.addColorStop(0.25, 'rgba(255,240,190,0.65)');
+    sg.addColorStop(1, 'rgba(255,240,190,0)');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(340, 68, 48, 0, Math.PI * 2); ctx.fill();
+
+    const tex = new THREE.CanvasTexture(cvs);
+    skyMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(780, 32, 20),
+      new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false, fog: false })
+    );
+    scene.add(skyMesh);
+  }
+
+  function createGroundTexture(stage) {
+    const cvs = document.createElement('canvas');
+    cvs.width = 512; cvs.height = 512;
+    const ctx = cvs.getContext('2d');
+    ctx.fillStyle = stage.groundBase;
+    ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 8500; i++) {
+      const r = Math.random();
+      ctx.fillStyle = r > 0.55 ? stage.groundAlt : (r > 0.2 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)');
+      const s = 1 + Math.random() * 5;
+      ctx.fillRect(Math.random() * 512, Math.random() * 512, s, s);
+    }
+    const tex = new THREE.CanvasTexture(cvs);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(42, 42);
+    return tex;
+  }
+
+  function createBuildingTexture(hueColor) {
+    const cvs = document.createElement('canvas');
+    cvs.width = 256; cvs.height = 512;
+    const ctx = cvs.getContext('2d');
+    ctx.fillStyle = hueColor; ctx.fillRect(0, 0, 256, 512);
+    for (let r = 0; r < 14; r++) {
+      for (let c = 0; c < 6; c++) {
+        const lit = Math.random();
+        ctx.fillStyle = lit > 0.72 ? '#fef08a' : (lit > 0.3 ? '#93c5fd' : '#334155');
+        ctx.fillRect(12 + c * 40, 14 + r * 34, 26, 22);
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.fillRect(12 + c * 40, 14 + r * 34, 26, 5);
+      }
+    }
+    return new THREE.CanvasTexture(cvs);
+  }
+
+  function createSignTexture(bgColor, text, subText) {
+    const cvs = document.createElement('canvas');
+    cvs.width = 512; cvs.height = 128;
+    const ctx = cvs.getContext('2d');
+    ctx.fillStyle = bgColor; ctx.fillRect(0, 0, 512, 128);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6; ctx.strokeRect(6, 6, 500, 116);
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 46px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(text, 256, subText ? 62 : 78);
+    if (subText) { ctx.font = 'bold 28px sans-serif'; ctx.fillStyle = '#fde047'; ctx.fillText(subText, 256, 102); }
+    return new THREE.CanvasTexture(cvs);
+  }
+
+  function buildCityRoadRibbon(pts, stage) {
+    const roadWidth = stage.isHighway ? 22 : 18;
+    const positions = [], uvs = [], indices = [];
+    const N = pts.length;
+    for (let i = 0; i <= N; i++) {
+      const p = pts[i % N], np = pts[(i + 1) % N];
+      const dx = np.x - p.x, dz = np.z - p.z;
+      const len = Math.hypot(dx, dz) || 1;
+      const rx = -dz / len, rz = dx / len;
+      const y = getTerrainHeight(p.x, p.z, stage) * 0.85 + 0.14;
+      positions.push(p.x - rx * (roadWidth / 2), y, p.z - rz * (roadWidth / 2));
+      positions.push(p.x + rx * (roadWidth / 2), y, p.z + rz * (roadWidth / 2));
+      uvs.push(0, i * 0.65, 1, i * 0.65);
+      if (i < N) { const a = i * 2; indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+    const rGeo = new THREE.BufferGeometry();
+    rGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    rGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    rGeo.setIndex(indices); rGeo.computeVertexNormals();
+
+    const cvs = document.createElement('canvas');
+    cvs.width = 256; cvs.height = 256;
+    const ctx = cvs.getContext('2d');
+    ctx.fillStyle = stage.isHighway ? '#333b47' : '#3b424c';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 3000; i++) {
+      ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.08)';
+      ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+    }
+    ctx.fillStyle = stage.isHighway ? '#94a3b8' : '#cbd5e1';
+    ctx.fillRect(0, 0, 12, 256); ctx.fillRect(244, 0, 12, 256);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(20, 0, 5, 256); ctx.fillRect(231, 0, 5, 256);
+    if (stage.isHighway) {
+      // Multi-lane white dashed lines + yellow shoulder
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(92, 0, 4, 120);
+      ctx.fillRect(160, 0, 4, 120);
+    } else {
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(125, 0, 6, 132);
+    }
+    const tex = new THREE.CanvasTexture(cvs);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    worldGroup.add(new THREE.Mesh(rGeo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.78, metalness: 0.08 })));
+  }
+
+  // Animated ETC Toll Gate
+  function buildEtcGate(trackIdx, stage) {
+    const p = trackPoints[trackIdx];
+    const np = trackPoints[(trackIdx + 1) % trackPoints.length];
+    const heading = Math.atan2(np.x - p.x, np.z - p.z);
+    const y = getTerrainHeight(p.x, p.z, stage) * 0.85;
+
+    const g = new THREE.Group();
+    g.position.set(p.x, y, p.z);
+    g.rotation.y = heading;
+
+    const canopyMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 });
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 });
+
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(24, 1.4, 7.5), canopyMat);
+    roof.position.set(0, 7.8, 0);
+    g.add(roof);
+
+    [-11, -3.6, 3.6, 11].forEach((px) => {
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(1.1, 7.8, 1.8), pillarMat);
+      pil.position.set(px, 3.9, 0);
+      g.add(pil);
+    });
+
+    // Purple ETC sign board
+    const signTex = createSignTexture('#6d28d9', 'ETC 専用', '速度 20km/h以下');
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(10, 2.2), new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide }));
+    sign.position.set(0, 7.9, -3.85);
+    g.add(sign);
+
+    // Animated lifting barrier arm
+    const barPivot = new THREE.Group();
+    barPivot.position.set(-3.2, 1.35, -0.5);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.22, 0.22), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+    arm.position.set(3.2, 0, 0);
+    barPivot.add(arm);
+    g.add(barPivot);
+
+    worldGroup.add(g);
+    etcGates.push({ x: p.x, z: p.z, barPivot, openAmt: 0, passed: false });
+  }
+
+  // Parking Area (PA) & Gas Station Canopy
+  function buildPaGasStation(trackIdx, stage) {
+    const p = trackPoints[trackIdx];
+    const np = trackPoints[(trackIdx + 1) % trackPoints.length];
+    const heading = Math.atan2(np.x - p.x, np.z - p.z);
+    const dx = np.x - p.x, dz = np.z - p.z;
+    const len = Math.hypot(dx, dz) || 1;
+    const rx = -dz / len, rz = dx / len;
+
+    // Place off to the right side of the road
+    const sideOffset = 18.5;
+    const px = p.x + rx * sideOffset;
+    const pz = p.z + rz * sideOffset;
+    const y = getTerrainHeight(px, pz, stage) * 0.85;
+
+    const g = new THREE.Group();
+    g.position.set(px, y, pz);
+    g.rotation.y = heading;
+
+    // Paved Parking Apron
+    const apron = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 34),
+      new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.88 })
+    );
+    apron.rotation.x = -Math.PI / 2;
+    apron.position.y = 0.08;
+    g.add(apron);
+
+    // Gas Station Canopy
+    const canopy = new THREE.Mesh(
+      new THREE.BoxGeometry(12, 1.0, 14),
+      new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.35 })
+    );
+    canopy.position.set(-2, 5.4, 0);
+    g.add(canopy);
+
+    const roofSignTex = createSignTexture('#047857', 'PA / 給油所', 'GAS & REST AREA');
+    const roofSign = new THREE.Mesh(new THREE.PlaneGeometry(11, 2.4), new THREE.MeshBasicMaterial({ map: roofSignTex, side: THREE.DoubleSide }));
+    roofSign.position.set(-2, 7.0, -7.05);
+    g.add(roofSign);
+
+    [[-6, -5], [-6, 5], [2, -5], [2, 5]].forEach(([bx, bz]) => {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 5.4, 8), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+      col.position.set(bx, 2.7, bz);
+      g.add(col);
+    });
+
+    // Fuel pumps
+    [-3, 3].forEach((pz2) => {
+      const pump = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.0, 0.8), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+      pump.position.set(-2, 1.0, pz2);
+      g.add(pump);
+    });
+
+    // PA Rest building
+    const bldg = new THREE.Mesh(new THREE.BoxGeometry(8, 4.5, 18), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 }));
+    bldg.position.set(7.5, 2.25, 0);
+    g.add(bldg);
+
+    worldGroup.add(g);
+    paStations.push({ x: px, z: pz });
+  }
+
+  // Highway On-Ramp (合流 / 入口) & Off-Ramp (出口 / 流出)
+  function buildHighwayRamp(trackIdx, stage, isExit) {
+    const p = trackPoints[trackIdx];
+    const np = trackPoints[(trackIdx + 1) % trackPoints.length];
+    const heading = Math.atan2(np.x - p.x, np.z - p.z);
+    const dx = np.x - p.x, dz = np.z - p.z;
+    const len = Math.hypot(dx, dz) || 1;
+    const rx = -dz / len, rz = dx / len;
+    const y = getTerrainHeight(p.x, p.z, stage) * 0.85 + 0.16;
+
+    const g = new THREE.Group();
+    g.position.set(p.x + rx * 14.5, y, p.z + rz * 14.5);
+    g.rotation.y = heading + (isExit ? -0.34 : 0.34);
+
+    // Branching asphalt ramp ribbon
+    const ramp = new THREE.Mesh(
+      new THREE.BoxGeometry(8.5, 0.2, 46),
+      new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.82 })
+    );
+    g.add(ramp);
+
+    // Yellow striped gore / chevron markings
+    const stripeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+    for (let s = -16; s <= 16; s += 8) {
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.24, 3.5), stripeMat);
+      st.position.set(isExit ? -3.4 : 3.4, 0.02, s);
+      g.add(st);
+    }
+
+    // Green Japanese Highway Overhead Gantry Sign
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.4 });
+    const pL = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 7.6, 8), poleMat);
+    pL.position.set(-4.8, 3.8, isExit ? -10 : 10);
+    const pR = pL.clone(); pR.position.x = 4.8;
+    const signTex = createSignTexture(
+      isExit ? '#047857' : '#0369a1',
+      isExit ? '← 出口 (IC)' : '入口・合流 →',
+      isExit ? 'EXIT 減速車線' : 'MERGE 加速注意'
+    );
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(10.5, 2.3),
+      new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide })
+    );
+    sign.position.set(0, 7.0, isExit ? -10 : 10);
+    g.add(pL, pR, sign);
+
+    worldGroup.add(g);
+    const worldX = p.x + rx * 16.5;
+    const worldZ = p.z + rz * 16.5;
+    destinations.push({
+      name: isExit ? 'インター出口 (流出IC)' : 'インター入口 (合流)',
+      x: worldX, z: worldZ, trackIdx, isSide: true
+    });
+  }
+
+  function updateDestBeacon() {
+    if (destBeacon) { scene.remove(destBeacon); destBeacon = null; }
+    if (!state.destination) return;
+    const stage = STAGES[state.stageIdx];
+    const y = getTerrainHeight(state.destination.x, state.destination.z, stage) * 0.85;
+    const g = new THREE.Group();
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.1, 1.8, 52, 12, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xe879f9, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false })
+    );
+    beam.position.y = 26;
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(4.0, 5.8, 24),
+      new THREE.MeshBasicMaterial({ color: 0xe879f9, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.25;
+    g.add(beam, ring);
+    g.position.set(state.destination.x, y, state.destination.z);
+    destBeacon = g;
+    scene.add(destBeacon);
+  }
+
+  function buildHorizonMountains(stage) {
+    const ringMat = new THREE.MeshStandardMaterial({ color: stage.mountainColor, roughness: 0.95, metalness: 0.02 });
+    for (let i = 0; i < 28; i++) {
+      const ang = (i / 28) * Math.PI * 2;
+      const dist = 510 + Math.random() * 85;
+      const h = stage.isCity ? (45 + Math.random() * 55) : (75 + Math.random() * 85);
+      const r = 75 + Math.random() * 55;
+      const geo = stage.isCity ? new THREE.BoxGeometry(r * 0.75, h, r * 0.75) : new THREE.ConeGeometry(r, h, 7);
+      const m = new THREE.Mesh(geo, ringMat);
+      m.position.set(Math.cos(ang) * dist, h * 0.35, Math.sin(ang) * dist);
+      m.rotation.y = Math.random() * Math.PI;
+      worldGroup.add(m);
+    }
+  }
+
+  function createOffroadTruck(bodyColor) {
+    const group = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.32, metalness: 0.45 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e2530, roughness: 0.85, metalness: 0.2 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.1, metalness: 0.95 });
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x171717, roughness: 0.95 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.3, metalness: 0.75 });
+
+    const chassis = new THREE.Group();
+    group.add(chassis);
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.78, 4.4), bodyMat); lower.position.y = 1.02; chassis.add(lower);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.72, 2.3), bodyMat); cabin.position.set(0, 1.72, -0.15); chassis.add(cabin);
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.52, 1.9), glassMat); glass.position.set(0, 1.73, -0.15); chassis.add(glass);
+    const rack = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 1.6), darkMat); rack.position.set(0, 2.13, -0.35); chassis.add(rack);
+    const spare = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.26, 12), wheelMat); spare.rotation.x = Math.PI / 2; spare.position.set(0, 1.25, -2.3); chassis.add(spare);
+    const bumper = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.28, 0.35), darkMat); bumper.position.set(0, 0.72, 2.25); chassis.add(bumper);
+    const hlMat = new THREE.MeshBasicMaterial({ color: 0xfff8dc });
+    const hlL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 0.08), hlMat); const hlR = hlL.clone();
+    hlL.position.set(-0.68, 1.08, 2.21); hlR.position.set(0.68, 1.08, 2.21); chassis.add(hlL, hlR);
+    const tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+    const tlL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.08), tailMat); const tlR = tlL.clone();
+    tlL.position.set(-0.68, 1.08, -2.21); tlR.position.set(0.68, 1.08, -2.21); chassis.add(tlL, tlR);
+
+    const wheels = [];
+    [[-1.08, 0.48, 1.38], [1.08, 0.48, 1.38], [-1.08, 0.48, -1.35], [1.08, 0.48, -1.35]].forEach(([wx, wy, wz]) => {
+      const wGroup = new THREE.Group(); wGroup.position.set(wx, wy, wz);
+      const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.36, 14), wheelMat); tire.rotation.z = Math.PI / 2;
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.38, 10), rimMat); rim.rotation.z = Math.PI / 2;
+      wGroup.add(tire, rim); group.add(wGroup); wheels.push(wGroup);
+    });
+    return { group, chassis, wheels, tailMat };
+  }
+
+  // Lighter Civilian Traffic Car Mesh (for City & Highway!)
+  function createTrafficCar(bodyColor) {
+    const group = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.28, metalness: 0.5 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.1, metalness: 0.9 });
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x171717, roughness: 0.9 });
+    const lower = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.62, 4.1), bodyMat); lower.position.y = 0.68; group.add(lower);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.56, 2.1), bodyMat); cabin.position.set(0, 1.24, -0.15); group.add(cabin);
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(1.69, 0.42, 1.75), glassMat); glass.position.set(0, 1.25, -0.15); group.add(glass);
+    const tailMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+    const tl = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.16, 0.08), tailMat); tl.position.set(0, 0.72, -2.06); group.add(tl);
+    [[-0.92, 0.35, 1.28], [0.92, 0.35, 1.28], [-0.92, 0.35, -1.25], [0.92, 0.35, -1.25]].forEach(([wx, wy, wz]) => {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.24, 10), wheelMat);
+      w.rotation.z = Math.PI / 2; w.position.set(wx, wy, wz); group.add(w);
+    });
+    return group;
+  }
+
+  function generateTrackPoints(stage) {
+    const pts = [];
+    const N = 160;
+    for (let i = 0; i < N; i++) {
+      const t = (i / N) * Math.PI * 2;
+      const rMod = 1 + 0.14 * Math.sin(t * stage.freqA) + 0.09 * Math.cos(t * stage.freqB + 0.6);
+      const x = Math.cos(t) * stage.radiusX * rMod + Math.sin(t * 2) * stage.wobble * 0.4;
+      const z = Math.sin(t) * stage.radiusZ * rMod + Math.cos(t * 3) * stage.wobble * 0.3;
+      pts.push({ x, z });
+    }
+    return pts;
+  }
+
+  function getTerrainHeight(x, z, stage = STAGES[state.stageIdx]) {
+    if (stage.isCity) return Math.sin(x * 0.008) * Math.cos(z * 0.008) * stage.hillAmp;
+    const h1 = Math.sin(x * 0.015) * Math.cos(z * 0.015) * stage.hillAmp;
+    const h2 = Math.sin(x * 0.045 + z * 0.032) * (stage.hillAmp * 0.26);
+    const bump = (Math.sin(x * 0.28) * Math.cos(z * 0.25) + Math.sin((x + z) * 0.18)) * stage.bumpAmp * 0.5;
+    return h1 + h2 + bump;
+  }
+
+  function closestTrackInfo(x, z) {
+    let bestD2 = Infinity, bestIdx = 0;
+    for (let i = 0; i < trackPoints.length; i++) {
+      const dx = x - trackPoints[i].x, dz = z - trackPoints[i].z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < bestD2) { bestD2 = d2; bestIdx = i; }
+    }
+    return { idx: bestIdx, dist: Math.sqrt(bestD2) };
+  }
+
+  const cityTexPool = ['#cbd5e1', '#94a3b8', '#e2e8f0', '#b8c4d4', '#d6c8b8'].map(createBuildingTexture);
+
+  function createProp(type) {
+    const g = new THREE.Group();
+    if (type === 'pine' || type === 'snowpine' || type === 'highway') {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.55, 3.8, 7), new THREE.MeshStandardMaterial({ color: 0x543c24, roughness: 0.95 }));
+      trunk.position.y = 1.9;
+      const leafCol = type === 'snowpine' ? 0xdbeafe : 0x256b3f;
+      const c1 = new THREE.Mesh(new THREE.ConeGeometry(3.2, 5.2, 7), new THREE.MeshStandardMaterial({ color: leafCol, roughness: 0.82 })); c1.position.y = 4.6;
+      const c2 = new THREE.Mesh(new THREE.ConeGeometry(2.3, 4.4, 7), new THREE.MeshStandardMaterial({ color: type === 'snowpine' ? 0xffffff : 0x2f854d, roughness: 0.82 })); c2.position.y = 7.6;
+      g.add(trunk, c1, c2);
+    } else if (type === 'rock') {
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(3.2, 0), new THREE.MeshStandardMaterial({ color: 0xa65336, roughness: 0.95 }));
+      rock.scale.set(1.25, 0.85 + Math.random() * 0.8, 1.0); rock.position.y = 1.5; g.add(rock);
+    } else if (type === 'swamp') {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.9, 6.2, 7), new THREE.MeshStandardMaterial({ color: 0x453527, roughness: 0.95 })); trunk.position.y = 3.1;
+      const canopy = new THREE.Mesh(new THREE.DodecahedronGeometry(3.0, 0), new THREE.MeshStandardMaterial({ color: 0x466338, roughness: 0.9 })); canopy.position.y = 6.8;
+      g.add(trunk, canopy);
+    } else if (type === 'palm') {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.44, 7.2, 6), new THREE.MeshStandardMaterial({ color: 0x996d40, roughness: 0.9 })); trunk.position.y = 3.6;
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(3.4, 1.8, 6), new THREE.MeshStandardMaterial({ color: 0x488a41, roughness: 0.82 })); crown.position.y = 7.2;
+      g.add(trunk, crown);
+    } else if (type === 'city') {
+      const w = 10 + Math.random() * 12, d = 10 + Math.random() * 12, h = 14 + Math.random() * 34;
+      const bldg = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ map: cityTexPool[Math.floor(Math.random() * cityTexPool.length)], roughness: 0.55, metalness: 0.18 }));
+      bldg.position.y = h / 2; g.add(bldg);
+    }
+    return g;
+  }
+
+  function buildStage(stageIdx) {
+    const stage = STAGES[stageIdx];
+    state.stageIdx = stageIdx;
+    scene.remove(worldGroup);
+    worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    checkpointGates = []; rivalCars = []; trafficCars = []; etcGates = []; paStations = []; destinations = []; particleVel = [];
+    state.destination = null; state.destArrived = false; if (destBeacon) { scene.remove(destBeacon); destBeacon = null; }
+
+    buildSky(stage);
+    buildHorizonMountains(stage);
+    scene.fog = new THREE.Fog(stage.fogColor, stage.fogNear, stage.fogFar);
+    sunLight.color.setHex(stage.sunColor);
+    sunLight.intensity = stage.sunInt;
+    hemiLight.intensity = stage.ambientInt;
+
+    trackPoints = generateTrackPoints(stage);
+
+    // 1200x1200 Terrain
+    const geo = new THREE.PlaneGeometry(1200, 1200, 130, 130);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position, colors = [];
+    const baseCol = new THREE.Color(stage.groundBase), trackCol = new THREE.Color(stage.trackColor), tmpCol = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i), vz = pos.getZ(i);
+      const vy = getTerrainHeight(vx, vz, stage);
+      const info = closestTrackInfo(vx, vz);
+      pos.setY(i, vy * (info.dist < 11 ? 0.35 : 1) + (info.dist < 11 ? vy * 0.5 : 0));
+      if (!stage.isCity) {
+        if (info.dist < 10.5) tmpCol.copy(trackCol);
+        else if (info.dist < 16) tmpCol.copy(trackCol).lerp(baseCol, (info.dist - 10.5) / 5.5);
+        else tmpCol.copy(baseCol);
+      } else tmpCol.copy(baseCol);
+      tmpCol.multiplyScalar(0.90 + Math.min(0.22, Math.max(-0.15, vy * 0.015)));
+      colors.push(tmpCol.r, tmpCol.g, tmpCol.b);
+    }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geo.computeVertexNormals();
+    worldGroup.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, map: createGroundTexture(stage), roughness: stage.id === 3 ? 0.5 : 0.9, metalness: stage.id === 2 ? 0.14 : 0.02 })));
+
+    if (stage.isCity) {
+      buildCityRoadRibbon(trackPoints, stage);
+      // Gas Station / PA in City (1) & Highway (2 PA + 2 ETC gates!)
+      buildPaGasStation(42, stage);
+      if (stage.isHighway) {
+        buildEtcGate(20, stage);
+        buildEtcGate(100, stage);
+        buildPaGasStation(122, stage);
+        // Highway Merge (合流) & Exit (出口) ramps!
+        buildHighwayRamp(62, stage, false);
+        buildHighwayRamp(142, stage, true);
+      }
+      // Streetlights
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.4 });
+      const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff8dc });
+      for (let i = 0; i < trackPoints.length; i += 6) {
+        const p = trackPoints[i], np = trackPoints[(i + 1) % trackPoints.length];
+        const dx = np.x - p.x, dz = np.z - p.z, len = Math.hypot(dx, dz) || 1;
+        const rx = -dz / len, rz = dx / len, side = (i % 12 === 0) ? 1 : -1;
+        const lx = p.x + rx * (stage.isHighway ? 12.5 : 10.5) * side, lz = p.z + rz * (stage.isHighway ? 12.5 : 10.5) * side;
+        const ly = getTerrainHeight(lx, lz, stage) * 0.85;
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 7.2, 6), poleMat); pole.position.set(lx, ly + 3.6, lz);
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.25, 0.45), lampMat); lamp.position.set(lx - rx * 0.7 * side, ly + 7.2, lz - rz * 0.7 * side);
+        worldGroup.add(pole, lamp);
+      }
+    }
+
+    if (stage.id === 2) {
+      const mudMat = new THREE.MeshStandardMaterial({ color: 0x332215, roughness: 0.2, metalness: 0.45, transparent: true, opacity: 0.88 });
+      for (let i = 0; i < trackPoints.length; i += 9) {
+        const pt = trackPoints[i];
+        const p = new THREE.Mesh(new THREE.CircleGeometry(7.5 + Math.random() * 5, 16), mudMat);
+        p.rotation.x = -Math.PI / 2; p.position.set(pt.x, getTerrainHeight(pt.x, pt.z, stage) * 0.85 - 0.1, pt.z);
+        worldGroup.add(p);
+      }
+    }
+
+    // Scenery Props
+    const propCount = stage.isCity ? 185 : 260;
+    for (let i = 0; i < propCount; i++) {
+      const tp = trackPoints[i % trackPoints.length];
+      const angle = Math.random() * Math.PI * 2;
+      const dist = stage.isCity ? (30 + Math.random() * 145) : (18 + Math.random() * 155);
+      const px = tp.x + Math.cos(angle) * dist, pz = tp.z + Math.sin(angle) * dist;
+      if (closestTrackInfo(px, pz).dist < (stage.isCity ? 26 : 15)) continue;
+      const prop = createProp(stage.propType);
+      prop.position.set(px, getTerrainHeight(px, pz, stage), pz);
+      if (!stage.isCity) { prop.rotation.y = Math.random() * Math.PI * 2; const sc = 0.85 + Math.random() * 0.9; prop.scale.set(sc, sc, sc); }
+      worldGroup.add(prop);
+    }
+
+    // 16 Checkpoint Gates
+    const gateCount = 16, gateStep = Math.floor(trackPoints.length / gateCount);
+    for (let g = 0; g < gateCount; g++) {
+      const idx = (g * gateStep) % trackPoints.length;
+      const p = trackPoints[idx], np = trackPoints[(idx + 1) % trackPoints.length];
+      const gate = new THREE.Group();
+      gate.position.set(p.x, getTerrainHeight(p.x, p.z, stage) * 0.85, p.z);
+      gate.rotation.y = Math.atan2(np.x - p.x, np.z - p.z);
+      const isStart = g === 0;
+      const pMat = new THREE.MeshBasicMaterial({ color: isStart ? 0xffffff : 0x06b6d4 });
+      const lP = new THREE.Mesh(new THREE.BoxGeometry(0.65, isStart ? 9 : 6.2, 0.65), pMat); lP.position.set(-10.5, (isStart ? 9 : 6.2) / 2, 0);
+      const rP = lP.clone(); rP.position.x = 10.5;
+      const banner = new THREE.Mesh(new THREE.PlaneGeometry(21, isStart ? 1.8 : 0.9), new THREE.MeshBasicMaterial({ color: isStart ? 0xf59e0b : 0x22d3ee, transparent: true, opacity: isStart ? 0.92 : 0.35, side: THREE.DoubleSide }));
+      banner.position.set(0, isStart ? 8.2 : 5.6, 0);
+      gate.add(lP, rP, banner);
+      worldGroup.add(gate);
+      checkpointGates.push({ group: gate, banner, x: p.x, z: p.z, trackIdx: idx });
+    }
+
+    // Civilian Traffic Cars (Lots of live traffic in City & Highway!)
+    const tColors = [0xf8fafc, 0xcbd5e1, 0x1e293b, 0x1d4ed8, 0xdc2626, 0x059669, 0xd97706, 0x475569];
+    const tCount = stage.trafficCount || 0;
+    for (let t = 0; t < tCount; t++) {
+      const car = createTrafficCar(tColors[t % tColors.length]);
+      worldGroup.add(car);
+      const laneOffset = stage.isHighway ? (t % 3 === 0 ? -5.5 : (t % 3 === 1 ? 0 : 5.5)) : (t % 2 === 0 ? -4.2 : 4.2);
+      const prog = ((t + 0.5) / tCount) * trackPoints.length;
+      trafficCars.push({
+        mesh: car,
+        trackProgress: prog,
+        laneOffset,
+        speed: stage.isHighway ? (19 + (t % 4) * 3.5) : (10 + (t % 4) * 2.2),
+        x: 0, z: 0, y: 0, heading: 0
+      });
+    }
+
+    // Dust/Snow Particles
+    const pCount = 200;
+    const pGeo = new THREE.BufferGeometry();
+    particlePositions = new Float32Array(pCount * 3);
+    for (let i = 0; i < pCount; i++) { particlePositions[i * 3 + 1] = -999; particleVel.push({ x: 0, y: 0, z: 0, life: 0 }); }
+    pGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+    particleMesh = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: stage.particleColor, size: stage.id === 3 ? 0.8 : 1.0, transparent: true, opacity: 0.72 }));
+    worldGroup.add(particleMesh);
+
+    // 3 AI Rivals
+    [0x2563eb, 0xf59e0b, 0x10b981].forEach((col, rIdx) => {
+      const car = createOffroadTruck(col);
+      car.group.visible = state.mode === 'race';
+      worldGroup.add(car.group);
+      rivalCars.push({
+        mesh: car, trackProgress: rIdx * 0.15,
+        lateralOffset: rIdx === 0 ? -4.2 : (rIdx === 1 ? 4.2 : -1.2),
+        baseSpeed: 23 + rIdx * 2.2 + stageIdx * 0.6,
+        currentSpeed: 0, lap: 1, x: 0, z: 0, y: 0, heading: 0
+      });
+    });
+
+    // Populate stage-specific Car Navi destinations
+    if (stage.isHighway) {
+      if (paStations[0]) destinations.push({ name: '東パーキングエリア (給油)', x: paStations[0].x, z: paStations[0].z, trackIdx: 42, isSide: true });
+      if (paStations[1]) destinations.push({ name: '西パーキングエリア (休憩)', x: paStations[1].x, z: paStations[1].z, trackIdx: 122, isSide: true });
+      if (etcGates[0]) destinations.push({ name: 'ETC料金所 (北ゲート)', x: etcGates[0].x, z: etcGates[0].z, trackIdx: 20, isSide: false });
+      if (etcGates[1]) destinations.push({ name: 'ETC料金所 (南ゲート)', x: etcGates[1].x, z: etcGates[1].z, trackIdx: 100, isSide: false });
+    } else if (stage.isCity) {
+      if (paStations[0]) destinations.push({ name: '中央ガソリンスタンド', x: paStations[0].x, z: paStations[0].z, trackIdx: 42, isSide: true });
+      const p80 = trackPoints[80], p120 = trackPoints[120];
+      destinations.push({ name: '駅前ロータリー', x: p80.x, z: p80.z, trackIdx: 80, isSide: false });
+      destinations.push({ name: 'ベイサイド展望台', x: p120.x, z: p120.z, trackIdx: 120, isSide: false });
+    } else {
+      const p40 = trackPoints[40], p80 = trackPoints[80], p120 = trackPoints[120];
+      destinations.push({ name: 'ベースキャンプ (北)', x: p40.x, z: p40.z, trackIdx: 40, isSide: false });
+      destinations.push({ name: '山頂展望ポイント', x: p80.x, z: p80.z, trackIdx: 80, isSide: false });
+      destinations.push({ name: 'チェックポイント南', x: p120.x, z: p120.z, trackIdx: 120, isSide: false });
+    }
+    destinations.push({ name: 'スタート地点', x: trackPoints[0].x, z: trackPoints[0].z, trackIdx: 0, isSide: false });
+
+    resetVehicle(true);
+    updateStageUI();
+  }
+
+  function resetVehicle(isFullStart = false) {
+    const stage = STAGES[state.stageIdx];
+    const startPt = trackPoints[0], nextPt = trackPoints[1];
+    state.heading = Math.atan2(nextPt.x - startPt.x, nextPt.z - startPt.z);
+
+    if (isFullStart) {
+      state.x = startPt.x; state.z = startPt.z;
+      state.nextCheckpoint = 1; state.currentLap = 1; state.raceTime = 0;
+      state.raceFinished = false; state.raceStarted = false;
+      state.raceCountdown = state.mode === 'race' ? 3.2 : 0;
+      state.gearDir = 'D'; state.manualGear = 1; state.cruiseOn = false;
+      state.errorCount = 0; state.faults.clear();
+      state.coolantTemp = 87; state.oilPressure = 4.2; state.batteryVolt = 13.8; state.engineHealth = 100;
+      state.fuel = 100; state.lowFuelWarned = false; state.redlineTimer = 0;
+      state.engineStalled = false; state.emergencyPullover = false;
+      rivalCars.forEach((r, idx) => { r.trackProgress = idx * 0.05; r.lap = 1; r.currentSpeed = 0; r.mesh.group.visible = state.mode === 'race'; });
+    } else {
+      const info = closestTrackInfo(state.x, state.z);
+      const p = trackPoints[info.idx], np = trackPoints[(info.idx + 1) % trackPoints.length];
+      state.x = p.x; state.z = p.z; state.heading = Math.atan2(np.x - p.x, np.z - p.z);
+    }
+
+    state.y = getTerrainHeight(state.x, state.z, stage) * 0.85;
+    state.vx = 0; state.vy = 0; state.vz = 0; state.yawRate = 0; state.steerAngle = 0;
+    state.speedKmh = 0; state.rpm = 850; state.gear = 1; state.roll = 0; state.pitch = 0;
+    updateFaultUI(); updateFeatureButtonsUI();
+  }
+
+  // =========================================================
+  // 5. DIAGNOSTICS, FUEL & ETC
+  // =========================================================
+  function refuelVehicle() {
+    state.fuel = 100;
+    state.lowFuelWarned = false;
+    sound.playBeep(660, 0.12);
+    setTimeout(() => sound.playBeep(880, 0.16), 110);
+    showToast('⛽ 満タン給油完了 (100%)');
+    updateFaultUI();
+  }
+
+  function triggerFault(code) {
+    if (!FAULT_DB[code] || state.faults.has(code)) return;
+    const now = performance.now();
+    if (state.lastFaultTime[code] && now - state.lastFaultTime[code] < 3000) return;
+    state.faults.set(code, new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+    state.lastFaultTime[code] = now; state.errorCount++;
+    if (code === 'C0035') state.absEnabled = false;
+    else if (code === 'U0121') state.escEnabled = false;
+    else if (code === 'P0217') state.coolantTemp = 118;
+    else if (code === 'P0520') state.oilPressure = 0.8;
+    else if (code === 'P0562') state.batteryVolt = 10.9;
+    state.engineHealth = Math.max(25, state.engineHealth - 15);
+    sound.playWarningChime();
+
+    // Critical engine faults stall the engine realistically!
+    if (code === 'P0217' || code === 'P0520' || code === 'P0562' || state.engineHealth <= 30) {
+      state.engineStalled = true;
+      showToast('🛑 重大異常によりエンジンが停止しました');
+    }
+
+    // If Cruise Control (ACC+LKA) is ON when ANY error occurs -> Automatic Emergency Pull-Over to shoulder & STOP!
+    if (state.cruiseOn) {
+      state.emergencyPullover = 'pulling';
+      state.hazardOn = true;
+      updateFeatureButtonsUI();
+      showToast('🚨 異常検知！ハザード点灯＆路肩へ自動退避して停車します');
+      setTimeout(() => speakJa('システム異常を検知しました、ハザードランプを点灯し路肩へ自動退避して停車します'), 260);
+    } else if (state.engineStalled) {
+      setTimeout(() => speakJa('エンジンに異常が発生したため停止しました、診断画面で整備してください'), 260);
+    }
+    const f = FAULT_DB[code];
+    document.getElementById('error-popup-title').textContent = f.title;
+    document.getElementById('error-popup-code').textContent = code;
+    document.getElementById('error-popup-desc').textContent = f.desc;
+    document.getElementById('error-popup').classList.remove('hidden');
+    updateFaultUI();
+  }
+
+  function repairAllFaults() {
+    state.faults.clear();
+    state.coolantTemp = 87; state.oilPressure = 4.2; state.batteryVolt = 13.8; state.engineHealth = 100;
+    state.redlineTimer = 0; state.absEnabled = true; state.escEnabled = true;
+    state.engineStalled = false;
+    if (state.emergencyPullover) {
+      state.emergencyPullover = false;
+      state.cruiseOn = false;
+      state.hazardOn = false;
+    }
+    document.getElementById('error-popup').classList.add('hidden');
+    updateFeatureButtonsUI();
+    sound.playBeep(740, 0.14); setTimeout(() => sound.playBeep(980, 0.18), 110);
+    updateFaultUI();
+  }
+
+  function updateFaultUI() {
+    const count = state.faults.size;
+    const badge = document.getElementById('obd-badge');
+    badge.classList.toggle('hidden', count === 0);
+    if (count > 0) badge.textContent = count; else document.getElementById('error-popup').classList.add('hidden');
+    document.getElementById('dashboard-dock').classList.toggle('low-voltage-dim', state.faults.has('P0562'));
+
+    const list = document.getElementById('obd-fault-list');
+    if (count === 0) {
+      list.innerHTML = `<div class="rounded-xl bg-emerald-950/40 border border-emerald-500/35 p-3 text-center text-xs text-emerald-300 font-bold">✓ システム正常（検出されたDTCエラーコードはありません）</div>`;
+    } else {
+      let html = '';
+      state.faults.forEach((timeStr, code) => {
+        const f = FAULT_DB[code], isCrit = f.severity === 'CRITICAL';
+        html += `<div class="rounded-xl border ${isCrit ? 'bg-red-950/50 border-red-500/70' : 'bg-amber-950/45 border-amber-500/60'} p-2.5">
+          <div class="flex items-center justify-between gap-2"><div class="flex items-center gap-2"><span class="font-digital text-xs font-black px-1.5 py-0.5 rounded ${isCrit ? 'bg-red-600 text-white' : 'bg-amber-500 text-slate-950'}">${code}</span><span class="text-xs font-extrabold text-white">${f.title}</span></div><span class="text-[9px] font-digital text-slate-400">${timeStr}</span></div>
+          <div class="text-[10px] text-slate-300 mt-1">${f.desc}</div><div class="text-[10px] text-cyan-300 font-semibold mt-0.5">対処: ${f.action}</div></div>`;
+      });
+      list.innerHTML = html;
+    }
+
+    const absBtn = document.getElementById('toggle-abs'), absState = document.getElementById('toggle-abs-state');
+    absBtn.classList.toggle('is-on', state.absEnabled); absBtn.classList.toggle('is-off', !state.absEnabled);
+    absState.textContent = state.faults.has('C0035') ? 'FAULT' : (state.absEnabled ? 'ON' : 'OFF');
+    absState.className = 'text-[8px] font-extrabold ' + (state.faults.has('C0035') ? 'text-red-400' : (state.absEnabled ? 'text-emerald-400' : 'text-amber-400'));
+
+    const escBtn = document.getElementById('toggle-esc'), escState = document.getElementById('toggle-esc-state');
+    escBtn.classList.toggle('is-on', state.escEnabled); escBtn.classList.toggle('is-off', !state.escEnabled);
+    escState.textContent = state.faults.has('U0121') ? 'FAULT' : (state.escEnabled ? 'ON' : 'OFF');
+    escState.className = 'text-[8px] font-extrabold ' + (state.faults.has('U0121') ? 'text-red-400' : (state.escEnabled ? 'text-emerald-400' : 'text-amber-400'));
+  }
+
+  function updateFeatureButtonsUI() {
+    const isMT = state.transMode === 'MT';
+    document.getElementById('btn-trans-mode').textContent = state.transMode;
+    document.getElementById('btn-trans-mode').className = 'rounded border py-1 text-[8px] sm:text-[9px] font-black ' + (isMT ? 'bg-amber-500/25 border-amber-400 text-amber-300' : 'bg-slate-800/90 border-cyan-500/50 text-cyan-300');
+    document.getElementById('dig-trans-label').textContent = isMT ? 'MT MANUAL' : 'AT AUTO';
+    document.getElementById('mt-shift-row').classList.toggle('hidden', !isMT);
+    document.getElementById('touch-mt-paddles').classList.toggle('hidden', !isMT);
+
+    document.getElementById('btn-cc').className = 'rounded border py-1 text-[7px] sm:text-[8px] font-black ' + (state.cruiseOn ? 'bg-emerald-500/35 border-emerald-400 text-emerald-200' : 'bg-slate-800/90 border-slate-600/70 text-slate-200');
+    document.getElementById('cc-pill').classList.toggle('hidden', !state.cruiseOn);
+    document.getElementById('cc-pill-speed').textContent = `${state.cruiseSpeed} km/h`;
+
+    document.getElementById('etc-dot').className = 'w-2 h-2 rounded-full ' + (state.etcCardInserted ? 'bg-emerald-400' : 'bg-red-500');
+    document.getElementById('etc-label').textContent = state.etcCardInserted ? 'ETCカード挿入済' : 'ETCカード未挿入';
+    document.getElementById('etc-paid').textContent = `¥${state.etcTotalPaid.toLocaleString()}`;
+
+    document.getElementById('headlight-glow').style.opacity = state.lightsOn ? '1' : '0';
+    document.getElementById('btn-lights').className = 'rounded-lg border px-2 py-1.5 text-[10px] sm:text-xs font-bold backdrop-blur-md shadow ' + (state.lightsOn ? 'bg-amber-500/80 border-amber-200 text-slate-950' : 'bg-slate-900/78 border-slate-500/50 text-white');
+
+    document.getElementById('wiper-layer').classList.toggle('active', state.wiperOn);
+    document.getElementById('wiper-left').classList.toggle('wiper-running', state.wiperOn);
+    document.getElementById('wiper-right').classList.toggle('wiper-running', state.wiperOn);
+    document.getElementById('btn-wiper').className = 'rounded-lg border px-2 py-1.5 text-[10px] sm:text-xs font-bold backdrop-blur-md shadow ' + (state.wiperOn ? 'bg-cyan-500/80 border-cyan-200 text-slate-950' : 'bg-slate-900/78 border-slate-500/50 text-white');
+
+    document.getElementById('btn-hazard').className = 'rounded-lg border px-2 py-1.5 text-[10px] sm:text-xs font-bold backdrop-blur-md shadow ' + (state.hazardOn ? 'bg-amber-500/90 border-amber-200 text-slate-950' : 'bg-slate-900/78 border-slate-500/50 text-amber-300');
+    document.getElementById('light-turn-l').className = state.hazardOn ? 'text-emerald-400 text-[10px] font-black leading-none blink-hazard' : 'text-emerald-400/20 text-[10px] font-black leading-none';
+    document.getElementById('light-turn-r').className = state.hazardOn ? 'text-emerald-400 text-[10px] font-black leading-none blink-hazard' : 'text-emerald-400/20 text-[10px] font-black leading-none';
+  }
+
+  const fxLayer = document.getElementById('windshield-fx');
+  let lastSplatter = 0;
+  function spawnSplatter(stage) {
+    const now = performance.now();
+    if (now - lastSplatter < 650 || state.cameraMode !== 0 || stage.isCity) return;
+    lastSplatter = now;
+    const dot = document.createElement('div'); dot.className = 'splatter';
+    const sz = 14 + Math.random() * 28;
+    dot.style.width = sz + 'px'; dot.style.height = sz + 'px';
+    dot.style.left = (8 + Math.random() * 84) + '%'; dot.style.top = (10 + Math.random() * 58) + '%';
+    dot.style.background = stage.splatterColor; fxLayer.appendChild(dot);
+    setTimeout(() => { dot.style.opacity = '0'; }, state.wiperOn ? 250 : 900);
+    setTimeout(() => { dot.remove(); }, state.wiperOn ? 750 : 2800);
+  }
+
+  let pCursor = 0;
+  function emitTireParticles(x, y, z, vx, vz, count) {
+    if (!particlePositions) return;
+    for (let i = 0; i < count; i++) {
+      const idx = pCursor % particleVel.length; pCursor++;
+      particlePositions[idx * 3] = x + (Math.random() - 0.5) * 1.8;
+      particlePositions[idx * 3 + 1] = y + 0.25 + Math.random() * 0.35;
+      particlePositions[idx * 3 + 2] = z + (Math.random() - 0.5) * 1.8;
+      particleVel[idx] = { x: -vx * 0.15 + (Math.random() - 0.5) * 3.5, y: 1.8 + Math.random() * 3.2, z: -vz * 0.15 + (Math.random() - 0.5) * 3.5, life: 0.7 + Math.random() * 0.5 };
+    }
+  }
+
+  // =========================================================
+  // 6. GAUGE TICKS & CAR NAVI (incl. PA & Traffic Dots!)
+  // =========================================================
+  function initGaugeTicks(groupId, count, majorEvery, labels) {
+    const g = document.getElementById(groupId); g.innerHTML = '';
+    for (let i = 0; i <= count; i++) {
+      const rad = ((-130 + (i / count) * 260 - 90) * Math.PI) / 180;
+      const isMajor = i % majorEvery === 0, r1 = isMajor ? 40 : 44;
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', 60 + Math.cos(rad) * r1); line.setAttribute('y1', 60 + Math.sin(rad) * r1);
+      line.setAttribute('x2', 60 + Math.cos(rad) * 48); line.setAttribute('y2', 60 + Math.sin(rad) * 48);
+      line.setAttribute('stroke', (groupId === 'rpm-ticks' && i >= count - 2) ? '#ef4444' : '#e2e8f0');
+      line.setAttribute('stroke-width', isMajor ? '2.2' : '1.1'); g.appendChild(line);
+      if (isMajor && labels) {
+        const lbl = labels[Math.round(i / majorEvery)];
+        if (lbl !== undefined) {
+          const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          t.setAttribute('x', 60 + Math.cos(rad) * 31); t.setAttribute('y', 60 + Math.sin(rad) * 31 + 2.5);
+          t.setAttribute('text-anchor', 'middle'); t.setAttribute('fill', (groupId === 'rpm-ticks' && i >= count - 2) ? '#f87171' : '#cbd5e1');
+          t.setAttribute('font-size', '7.5'); t.setAttribute('font-weight', '800'); t.textContent = lbl; g.appendChild(t);
+        }
+      }
+    }
+  }
+  initGaugeTicks('rpm-ticks', 16, 2, ['0', '1', '2', '3', '4', '5', '6', '7', '8']);
+  initGaugeTicks('spd-ticks', 18, 2, ['0', '20', '40', '60', '80', '100', '120', '140', '160', '180']);
+
+  const naviCanvas = document.getElementById('navi-canvas');
+  const naviCtx = naviCanvas.getContext('2d');
+
+  function drawNavigation() {
+    const rect = naviCanvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(60, Math.floor(rect.width * dpr)), h = Math.max(60, Math.floor(rect.height * dpr));
+    if (naviCanvas.width !== w || naviCanvas.height !== h) { naviCanvas.width = w; naviCanvas.height = h; }
+
+    const ctx = naviCtx;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#071522'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.09)'; ctx.lineWidth = 1;
+    const step = 18 * dpr;
+    for (let gx = 0; gx < w; gx += step) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+    for (let gy = 0; gy < h; gy += step) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+    if (trackPoints.length === 0) return;
+
+    const zoomFactor = state.naviZoom === 1 ? 0.24 : (state.naviZoom === 2 ? 0.14 : 0.08);
+    const scale = zoomFactor * Math.min(w, h) / 48 * 1.15;
+    const cx = w / 2, cy = state.naviZoom === 3 ? h * 0.5 : h * 0.58;
+    const refX = state.naviZoom === 3 ? 0 : state.x, refZ = state.naviZoom === 3 ? 0 : state.z;
+
+    ctx.save(); ctx.translate(cx, cy);
+    if (state.naviZoom !== 3) ctx.rotate(state.heading);
+
+    ctx.beginPath();
+    for (let i = 0; i <= trackPoints.length; i++) {
+      const p = trackPoints[i % trackPoints.length];
+      if (i === 0) ctx.moveTo((p.x - refX) * scale, (p.z - refZ) * scale);
+      else ctx.lineTo((p.x - refX) * scale, (p.z - refZ) * scale);
+    }
+    ctx.strokeStyle = '#1e3a5f'; ctx.lineWidth = 7 * dpr; ctx.stroke();
+    ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2.4 * dpr; ctx.stroke();
+
+    // PA / Gas Station markers on Navi
+    paStations.forEach((pa) => {
+      ctx.fillStyle = '#10b981';
+      ctx.beginPath(); ctx.arc((pa.x - refX) * scale, (pa.z - refZ) * scale, 4.2 * dpr, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // ETC Gate markers (purple)
+    etcGates.forEach((eg) => {
+      ctx.fillStyle = '#a855f7';
+      ctx.fillRect((eg.x - refX) * scale - 3 * dpr, (eg.z - refZ) * scale - 3 * dpr, 6 * dpr, 6 * dpr);
+    });
+
+    // Civilian Traffic Dots
+    trafficCars.forEach((tc) => {
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.beginPath(); ctx.arc((tc.x - refX) * scale, (tc.z - refZ) * scale, 2 * dpr, 0, Math.PI * 2); ctx.fill();
+    });
+
+    const cp = checkpointGates[state.nextCheckpoint];
+    if (cp) { ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc((cp.x - refX) * scale, (cp.z - refZ) * scale, 4 * dpr, 0, Math.PI * 2); ctx.fill(); }
+    if (state.destination) {
+      ctx.fillStyle = '#e879f9'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6 * dpr;
+      ctx.beginPath(); ctx.arc((state.destination.x - refX) * scale, (state.destination.z - refZ) * scale, 5.2 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
+    if (state.mode === 'race') {
+      rivalCars.forEach((r) => { ctx.fillStyle = '#f87171'; ctx.beginPath(); ctx.arc((r.x - refX) * scale, (r.z - refZ) * scale, 3 * dpr, 0, Math.PI * 2); ctx.fill(); });
+    }
+    if (state.naviZoom === 3) { ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc((state.x - refX) * scale, (state.z - refZ) * scale, 4.2 * dpr, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+
+    if (state.naviZoom !== 3) {
+      ctx.save(); ctx.translate(cx, cy);
+      ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4 * dpr;
+      ctx.beginPath(); ctx.moveTo(0, -6.5 * dpr); ctx.lineTo(4.8 * dpr, 5.5 * dpr); ctx.lineTo(0, 2.5 * dpr); ctx.lineTo(-4.8 * dpr, 5.5 * dpr);
+      ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+
+    const navTarget = state.destination || cp;
+    if (navTarget) {
+      const dx = navTarget.x - state.x, dz = navTarget.z - state.z;
+      document.getElementById('navi-dist').textContent = Math.round(Math.hypot(dx, dz)) + 'm';
+      let diff = Math.atan2(dx, dz) - state.heading;
+      while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
+      document.getElementById('navi-arrow').textContent = diff > 0.75 ? '←' : (diff > 0.28 ? '↖' : (diff < -0.75 ? '→' : (diff < -0.28 ? '↗' : '↑')));
+    }
+    const deg = ((-state.heading * 180 / Math.PI) % 360 + 360) % 360;
+    document.getElementById('navi-heading').textContent = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(deg / 45) % 8];
+    const now = new Date();
+    document.getElementById('navi-clock').textContent = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  }
+
+  // =========================================================
+  // 7. PHYSICS, ACC+LKA AUTO-STEER/FOLLOW, TRAFFIC, ETC, PA, FUEL
+  // =========================================================
+  let lastTime = performance.now();
+  let toastTimeout = null;
+  function showToast(text) {
+    const el = document.getElementById('checkpoint-toast');
+    el.textContent = text; el.classList.remove('hidden');
+    clearTimeout(toastTimeout); toastTimeout = setTimeout(() => el.classList.add('hidden'), 1800);
+  }
+
+  function stepPhysics(dt) {
+    const stage = STAGES[state.stageIdx];
+
+    if (state.hazardOn) {
+      const nowMs = performance.now();
+      if (nowMs - state.lastHazardTick > 360) { state.lastHazardTick = nowMs; sound.playRelayTick(Math.floor(nowMs / 360) % 2 === 0); }
+    }
+    if (state.wiperOn && fxLayer.children.length > 0 && Math.random() < 0.08) fxLayer.lastChild.remove();
+
+    if (state.mode === 'race' && state.started && !state.raceStarted && !state.raceFinished) {
+      const prevInt = Math.ceil(state.raceCountdown);
+      state.raceCountdown -= dt;
+      const curInt = Math.ceil(state.raceCountdown);
+      const cdEl = document.getElementById('countdown-banner');
+      if (state.raceCountdown > 0) { cdEl.classList.remove('hidden'); cdEl.textContent = curInt; if (curInt !== prevInt) sound.playBeep(440, 0.14); }
+      else { state.raceStarted = true; cdEl.textContent = 'GO!'; sound.playBeep(880, 0.28); setTimeout(() => cdEl.classList.add('hidden'), 700); }
+    }
+
+    const canDrive = state.started && !state.paused && !state.raceFinished && (state.mode === 'free' || state.raceStarted);
+    const hasFuel = state.fuel > 0.05;
+    const engineRunning = hasFuel && !state.engineStalled;
+
+    if (canDrive && state.input.brake && state.cruiseOn && !state.emergencyPullover) {
+      state.cruiseOn = false; state.followingDist = null; updateFeatureButtonsUI(); showToast('ACC・自動操舵 解除');
+    }
+
+    // 1. Update Civilian Traffic Cars FIRST (so ACC can detect cars ahead!)
+    trafficCars.forEach((tc) => {
+      tc.trackProgress += (tc.speed / 10.5) * dt;
+      if (tc.trackProgress >= trackPoints.length) tc.trackProgress -= trackPoints.length;
+      const i0 = Math.floor(tc.trackProgress) % trackPoints.length;
+      const i1 = (i0 + 1) % trackPoints.length;
+      const frac = tc.trackProgress - Math.floor(tc.trackProgress);
+      const p0 = trackPoints[i0], p1 = trackPoints[i1];
+      const rx = p0.x + (p1.x - p0.x) * frac, rz = p0.z + (p1.z - p0.z) * frac;
+      const h = Math.atan2(p1.x - p0.x, p1.z - p0.z);
+      tc.x = rx + Math.cos(h) * tc.laneOffset;
+      tc.z = rz - Math.sin(h) * tc.laneOffset;
+      tc.y = getTerrainHeight(tc.x, tc.z, stage) * 0.85 + 0.1;
+      tc.heading = h;
+      tc.mesh.position.set(tc.x, tc.y, tc.z);
+      tc.mesh.rotation.set(0, h, 0);
+    });
+
+    // 2. Scan for Car Ahead (Traffic or Rival) for ACC Following Distance!
+    const fwdX = Math.sin(state.heading), fwdZ = Math.cos(state.heading);
+    const rightX = Math.cos(state.heading), rightZ = -Math.sin(state.heading);
+    let nearestAheadDist = null;
+    let leadSpeedKmh = state.cruiseSpeed;
+
+    const scanTargets = [...trafficCars, ...(state.mode === 'race' ? rivalCars.map(r => ({ x: r.x, z: r.z, speed: r.currentSpeed })) : [])];
+    scanTargets.forEach((c) => {
+      const dx = c.x - state.x, dz = c.z - state.z;
+      const fwdDot = dx * fwdX + dz * fwdZ;
+      const latDot = Math.abs(dx * rightX + dz * rightZ);
+      if (fwdDot > 4 && fwdDot < 60 && latDot < 6.5) {
+        if (nearestAheadDist === null || fwdDot < nearestAheadDist) {
+          nearestAheadDist = fwdDot;
+          leadSpeedKmh = c.speed * 3.6;
+        }
+      }
+    });
+
+    // 3. Throttle & Brake with ACC Following Control
+    let targetThrottle = (canDrive && engineRunning && !state.emergencyPullover && state.input.gas) ? 1 : 0;
+    let targetBrake = canDrive && state.input.brake ? 1 : 0;
+    state.followingDist = null;
+
+    if (state.emergencyPullover) {
+      // Emergency Pull-Over Assist: cut throttle & smoothly brake to complete stop on the shoulder!
+      targetThrottle = 0;
+      targetBrake = state.speedKmh > 25 ? 0.42 : (state.speedKmh > 2 ? 0.65 : 1.0);
+      if (state.speedKmh < 1.2 && state.emergencyPullover === 'pulling') {
+        state.emergencyPullover = 'stopped';
+        showToast('🛑 路肩退避・停車完了（OBD画面で整備してください）');
+        setTimeout(() => speakJa('路肩への退避と停車が完了しました、診断画面で整備してください'), 240);
+      }
+    } else if (canDrive && engineRunning && state.cruiseOn && state.gearDir === 'D' && !state.input.gas && !state.input.brake) {
+      let desiredSpd = state.cruiseSpeed;
+      const navAutoBadge = document.getElementById('nav-auto-badge');
+      if (state.destination && !state.destArrived) {
+        const dDist = Math.hypot(state.destination.x - state.x, state.destination.z - state.z);
+        navAutoBadge.classList.remove('hidden');
+        navAutoBadge.textContent = `🎯 ${state.destination.name} ${Math.round(dDist)}m`;
+        if (dDist < 19) {
+          state.destArrived = true;
+          state.cruiseOn = false;
+          targetThrottle = 0;
+          targetBrake = 1.0;
+          showToast(`🎯 ${state.destination.name} に到着しました！`);
+          sound.playEtcChime();
+          setTimeout(() => speakJa(`目的地、${state.destination.name}付近に到着しました、お疲れ様でした`), 260);
+          updateFeatureButtonsUI();
+        } else if (dDist < 70) {
+          desiredSpd = Math.min(desiredSpd, Math.max(18, dDist * 0.72));
+        }
+      } else {
+        navAutoBadge.classList.add('hidden');
+      }
+      if (nearestAheadDist !== null) {
+        state.followingDist = Math.round(nearestAheadDist);
+        if (nearestAheadDist < 14) {
+          desiredSpd = 0; targetBrake = 0.8; targetThrottle = 0;
+        } else if (nearestAheadDist < 28) {
+          desiredSpd = Math.min(state.cruiseSpeed, leadSpeedKmh * 0.88);
+        } else {
+          desiredSpd = Math.min(state.cruiseSpeed, leadSpeedKmh * 1.02);
+        }
+      }
+      if (targetBrake === 0) {
+        const err = desiredSpd - state.speedKmh;
+        targetThrottle = THREE.MathUtils.clamp(err * 0.065 + 0.14, 0, 0.92);
+        if (err < -6) targetBrake = THREE.MathUtils.clamp((-err - 6) * 0.05, 0, 0.65);
+      }
+    }
+
+    const followBadge = document.getElementById('follow-badge');
+    if (state.cruiseOn && state.followingDist !== null) {
+      followBadge.classList.remove('hidden');
+      followBadge.textContent = `追従中 ${state.followingDist}m`;
+    } else followBadge.classList.add('hidden');
+
+    state.throttle += (targetThrottle - state.throttle) * Math.min(1, dt * 8);
+    state.brake += (targetBrake - state.brake) * Math.min(1, dt * 10);
+
+    // 4. Steering with LKA (Lane Keeping Assist / 自動ハンドル機能!)
+    let steerInput = 0;
+    if (canDrive) {
+      if (state.input.left) steerInput += 1;
+      if (state.input.right) steerInput -= 1;
+      if ((state.cruiseOn || state.emergencyPullover) && steerInput === 0) {
+        // Aim smoothly 4 track nodes ahead! If Emergency Pull-Over, steer onto the road shoulder (+7.5m side offset)!
+        const info = closestTrackInfo(state.x, state.z);
+        const lookPt = trackPoints[(info.idx + 4) % trackPoints.length];
+        const nextPt = trackPoints[(info.idx + 5) % trackPoints.length];
+        let aimX = lookPt.x, aimZ = lookPt.z;
+        if (state.emergencyPullover) {
+          const tdx = nextPt.x - lookPt.x, tdz = nextPt.z - lookPt.z;
+          const tlen = Math.hypot(tdx, tdz) || 1;
+          // Shift target point to the right shoulder (路肩)
+          aimX += (-tdz / tlen) * 8.0;
+          aimZ += (tdx / tlen) * 8.0;
+        }
+        if (!state.emergencyPullover && state.destination && !state.destArrived) {
+          const dd = Math.hypot(state.destination.x - state.x, state.destination.z - state.z);
+          if (dd < 58) { aimX = state.destination.x; aimZ = state.destination.z; }
+        }
+        const targetHeading = Math.atan2(aimX - state.x, aimZ - state.z);
+        let diff = targetHeading - state.heading;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        steerInput = THREE.MathUtils.clamp(diff * 2.4, -0.92, 0.92);
+      }
+    }
+    state.steerAngle += (steerInput * 0.62 - state.steerAngle) * Math.min(1, dt * 7.5);
+
+    let fwdVel = state.vx * fwdX + state.vz * fwdZ;
+    let latVel = state.vx * rightX + state.vz * rightZ;
+
+    // Powertrain
+    const is4L = state.driveMode === '4L';
+    const powerMul = (engineRunning ? 1.0 : 0.0) * (state.faults.has('P0217') ? 0.58 : (state.faults.has('P0300') ? 0.72 : 1.0));
+    const gearMaxSpeeds = is4L ? [18, 32, 46, 60, 74, 88] : [32, 58, 86, 118, 152, 185];
+    const activeGear = state.transMode === 'MT' ? state.manualGear : state.gear;
+    const maxSpeedMs = state.transMode === 'MT' ? (gearMaxSpeeds[activeGear - 1] / 3.6) : (is4L ? 24 : 50);
+    const gearTorqueMul = state.transMode === 'MT' ? (1.45 - activeGear * 0.11) : 1.0;
+    const accelForce = (is4L ? 22 : 15.8) * powerMul * gearTorqueMul * (state.gearDir === 'R' ? -0.55 : 1.0);
+
+    if (state.throttle > 0.01 && hasFuel) {
+      fwdVel += accelForce * state.throttle * Math.max(0.08, 1 - Math.abs(fwdVel) / Math.max(1, maxSpeedMs)) * dt;
+    }
+
+    const trackInfo = closestTrackInfo(state.x, state.z);
+    const grip = stage.grip * (trackInfo.dist > 14 ? 0.80 : 1.0);
+    const surfaceDrag = stage.drag * (trackInfo.dist > 14 ? 1.35 : 1.0);
+
+    state.absActive = false; state.escActive = false;
+    if (state.brake > 0.05) {
+      const absFunctional = state.absEnabled && !state.faults.has('C0035');
+      if (Math.abs(fwdVel) > 2.2) {
+        if (absFunctional && (stage.grip < 0.75 || state.brake > 0.65)) {
+          state.absActive = true;
+          const pulse = Math.sin(performance.now() * 0.055) > 0 ? 1.15 : 0.45;
+          fwdVel = Math.sign(fwdVel) * Math.max(0, Math.abs(fwdVel) - (17 + grip * 8) * state.brake * pulse * dt);
+        } else {
+          fwdVel = Math.sign(fwdVel) * Math.max(0, Math.abs(fwdVel) - (16 * (absFunctional ? 1 : (0.58 + grip * 0.35))) * state.brake * dt);
+          if (!absFunctional && Math.abs(fwdVel) > 6 && grip < 0.7) { state.slipRatio = Math.max(state.slipRatio, 0.9); latVel += (state.steerAngle * 0.4) * dt * 6; }
+        }
+      }
+    }
+
+    fwdVel *= Math.max(0, 1 - (surfaceDrag * 0.55 + 0.075) * dt);
+    const targetYaw = state.steerAngle * 2.15 * Math.min(1, Math.abs(fwdVel) / 6.5) * (fwdVel >= -0.2 ? 1 : -1);
+    const escFunctional = state.escEnabled && !state.faults.has('U0121');
+
+    if (escFunctional && Math.abs(fwdVel) > 4.5 && (Math.abs(latVel) > 2.3 || (Math.abs(state.steerAngle) > 0.38 && grip < 0.68))) {
+      state.escActive = true;
+      latVel *= Math.max(0, 1 - (4.8 + grip * 3.5) * dt);
+      fwdVel *= Math.max(0, 1 - 0.5 * dt);
+      state.yawRate += (targetYaw * 0.88 - state.yawRate) * Math.min(1, dt * 11);
+    } else {
+      latVel *= Math.max(0, 1 - (escFunctional ? (3.5 + grip * 4.5) : (1.1 + grip * 2.4)) * dt);
+      state.yawRate += (targetYaw - state.yawRate) * Math.min(1, dt * (escFunctional ? 7.5 : 4.2));
+      if (!escFunctional && Math.abs(fwdVel) > 8 && Math.abs(state.steerAngle) > 0.3) latVel += -Math.sign(state.steerAngle) * (1 - grip) * 5.0 * dt;
+    }
+
+    state.heading += state.yawRate * dt;
+    const nFwdX = Math.sin(state.heading), nFwdZ = Math.cos(state.heading);
+    const nRightX = Math.cos(state.heading), nRightZ = -Math.sin(state.heading);
+    state.vx = nFwdX * fwdVel + nRightX * latVel; state.vz = nFwdZ * fwdVel + nRightZ * latVel;
+    state.x += state.vx * dt; state.z += state.vz * dt;
+
+    // 5. Fuel Consumption
+    if (canDrive && hasFuel) {
+      const burnRate = (0.04 + state.throttle * 0.38 + (state.rpm / 8000) * 0.25) * (is4L ? 1.25 : 1.0);
+      state.fuel = Math.max(0, state.fuel - burnRate * dt);
+      if (state.fuel < 18 && !state.lowFuelWarned) {
+        state.lowFuelWarned = true;
+        sound.playWarningChime();
+        showToast('⛽ ガソリン残量低下！給油してください');
+        speakJa('ガソリン残量が少なくなっています');
+      }
+      if (state.fuel <= 0.05) {
+        state.cruiseOn = false;
+        showToast('⛽ ガス欠！右上の⛽ボタンまたはPAで給油');
+        speakJa('燃料が切れました');
+        updateFeatureButtonsUI();
+      }
+    }
+
+    // 6. ETC Toll Gates (Highway Stage 7!)
+    etcGates.forEach((eg) => {
+      const dist = Math.hypot(state.x - eg.x, state.z - eg.z);
+      const shouldOpen = dist < 24 && state.etcCardInserted;
+      eg.openAmt += ((shouldOpen ? 1 : 0) - eg.openAmt) * Math.min(1, dt * 6);
+      eg.barPivot.rotation.z = eg.openAmt * 1.38;
+
+      if (dist < 10 && performance.now() - state.etcLastTrigger > 8000) {
+        state.etcLastTrigger = performance.now();
+        if (state.etcCardInserted) {
+          const toll = 1200;
+          state.etcTotalPaid += toll;
+          sound.playEtcChime();
+          showToast(`ETCゲート通過 料金 ¥${toll.toLocaleString()}`);
+          // Delay voice slightly so the chime finishes before TTS starts (prevents iOS/Chrome cutoff)
+          setTimeout(() => speakJa(`イーティーシーゲートを通過しました、料金は${toll}円です`), 260);
+          updateFeatureButtonsUI();
+        } else {
+          sound.playWarningChime();
+          showToast('⚠ ETCカード未挿入！バーが開きません');
+          setTimeout(() => speakJa('イーティーシーカードが挿入されていません'), 260);
+          fwdVel *= 0.2;
+        }
+      }
+    });
+
+    // 7. Parking Area / Gas Station proximity detection
+    let nearPA = false;
+    paStations.forEach((pa) => { if (Math.hypot(state.x - pa.x, state.z - pa.z) < 26) nearPA = true; });
+    document.getElementById('pa-banner').classList.toggle('hidden', !nearPA);
+
+    // Terrain & Suspension
+    const bound = 560;
+    if (Math.abs(state.x) > bound || Math.abs(state.z) > bound) {
+      state.x = Math.max(-bound, Math.min(bound, state.x)); state.z = Math.max(-bound, Math.min(bound, state.z));
+      state.vx *= -0.3; state.vz *= -0.3; sound.playThud(0.8);
+    }
+    const groundY = getTerrainHeight(state.x, state.z, stage) * 0.85;
+    if (state.y <= groundY + 0.05) {
+      const impact = Math.abs(state.vy);
+      if (impact > 4.5) {
+        sound.playThud(impact / 9); state.suspBounce = Math.min(0.55, impact * 0.075);
+        if (impact > 8.5 && Math.random() < 0.35) triggerFault('P0520');
+        else if (impact > 7.8 && stage.id === 1 && Math.random() < 0.25) triggerFault('C0035');
+      }
+      state.y = groundY; state.vy = Math.max(0, (groundY - state.y) / Math.max(dt, 0.016)) * 0.35;
+    } else { state.vy -= 18 * dt; state.y += state.vy * dt; if (state.y < groundY) state.y = groundY; }
+    state.suspBounce *= Math.max(0, 1 - dt * 8);
+
+    state.roll += (THREE.MathUtils.clamp(-latVel * 0.025 + state.steerAngle * Math.min(1, Math.abs(fwdVel) / 14) * 0.13, -0.2, 0.2) - state.roll) * Math.min(1, dt * 8);
+    state.pitch += (THREE.MathUtils.clamp(-state.throttle * 0.055 + state.brake * 0.085, -0.1, 0.11) - state.pitch) * Math.min(1, dt * 8);
+
+    // Gear, Shift Pop Sound & RPM
+    state.speedKmh = Math.abs(fwdVel) * 3.6;
+    if (state.transMode === 'AT') {
+      let g = 1;
+      for (let i = 0; i < gearMaxSpeeds.length; i++) if (state.speedKmh > gearMaxSpeeds[i] * 0.86 && i < gearMaxSpeeds.length - 1) g = i + 2;
+      state.gear = g;
+    } else state.gear = state.manualGear;
+    if (state.gear !== state.prevGear && state.speedKmh > 12) sound.playShiftPop();
+    state.prevGear = state.gear;
+
+    const prevTop = state.gear === 1 ? 0 : gearMaxSpeeds[state.gear - 2] * 0.55;
+    const ratio = THREE.MathUtils.clamp((state.speedKmh - prevTop) / Math.max(1, gearMaxSpeeds[state.gear - 1] - prevTop), 0, 1.15);
+    const targetRpm = engineRunning ? (850 + ratio * 5700 + state.throttle * 1100) : 0;
+    state.rpm += (Math.min(7800, targetRpm + (state.faults.has('P0300') ? (Math.random() - 0.5) * 650 : 0)) - state.rpm) * Math.min(1, dt * 7.5);
+
+    state.slipRatio = Math.min(1.5, Math.abs(latVel) / 4.2 + (state.absActive ? 0.6 : 0) + (state.throttle > 0.7 && stage.grip < 0.6 ? 0.5 : 0));
+    if (!stage.isCity && state.speedKmh > 14 && (state.slipRatio > 0.28 || state.speedKmh > 45)) {
+      emitTireParticles(state.x - nFwdX * 1.4, state.y, state.z - nFwdZ * 1.4, state.vx, state.vz, 2);
+      if (stage.id >= 2 && state.slipRatio > 0.5 && Math.random() < 0.16) spawnSplatter(stage);
+    }
+
+    const heatLoad = (state.rpm > 6300 ? 3.8 : 0.4) * (stage.id === 2 || stage.id === 4 ? 1.35 : 1.0);
+    state.coolantTemp = THREE.MathUtils.clamp(state.coolantTemp + (heatLoad - (state.speedKmh * 0.03 + 1.2) * 0.55) * dt * 0.6, 82, 128);
+    if (state.rpm > 6800 && state.throttle > 0.8) { state.redlineTimer += dt; if (state.redlineTimer > 4.5 && !state.faults.has('P0300')) triggerFault('P0300'); }
+    else state.redlineTimer = Math.max(0, state.redlineTimer - dt * 0.7);
+    if (state.coolantTemp > 113 && !state.faults.has('P0217')) triggerFault('P0217');
+
+    if (particleMesh) {
+      for (let i = 0; i < particleVel.length; i++) {
+        const pv = particleVel[i]; if (pv.life <= 0) continue;
+        pv.life -= dt; particlePositions[i * 3] += pv.x * dt; particlePositions[i * 3 + 1] += pv.y * dt; particlePositions[i * 3 + 2] += pv.z * dt;
+        pv.y -= 5.5 * dt; if (pv.life <= 0) particlePositions[i * 3 + 1] = -999;
+      }
+      particleMesh.geometry.attributes.position.needsUpdate = true;
+    }
+
+    if (state.mode === 'race' && state.started && !state.raceFinished) {
+      if (state.raceStarted) state.raceTime += dt;
+      const cp = checkpointGates[state.nextCheckpoint];
+      if (cp && Math.hypot(state.x - cp.x, state.z - cp.z) < 16.5) {
+        if (state.nextCheckpoint === 0) {
+          state.currentLap++;
+          if (state.currentLap > state.totalLaps) finishRace();
+          else { showToast(`LAP ${state.currentLap} / ${state.totalLaps}!`); sound.playBeep(660, 0.2); }
+        } else { showToast('CHECKPOINT!'); sound.playBeep(540, 0.1); }
+        state.nextCheckpoint = (state.nextCheckpoint + 1) % checkpointGates.length;
+      }
+      checkpointGates.forEach((g, idx) => {
+        if (idx === state.nextCheckpoint) { g.banner.material.color.setHex(0xfbbf24); g.banner.material.opacity = 0.85; }
+        else { g.banner.material.color.setHex(idx === 0 ? 0xffffff : 0x06b6d4); g.banner.material.opacity = idx === 0 ? 0.85 : 0.25; }
+      });
+      rivalCars.forEach((r) => {
+        if (state.raceStarted) {
+          r.currentSpeed += (r.baseSpeed * (0.9 + Math.sin(r.trackProgress * 0.25) * 0.12) - r.currentSpeed) * dt * 1.4;
+          r.trackProgress += (r.currentSpeed / 9.2) * dt;
+          if (r.trackProgress >= trackPoints.length) { r.trackProgress -= trackPoints.length; r.lap++; }
+        }
+        const i0 = Math.floor(r.trackProgress) % trackPoints.length, i1 = (i0 + 1) % trackPoints.length;
+        const frac = r.trackProgress - Math.floor(r.trackProgress);
+        const p0 = trackPoints[i0], p1 = trackPoints[i1];
+        const h = Math.atan2(p1.x - p0.x, p1.z - p0.z);
+        r.x = p0.x + (p1.x - p0.x) * frac + Math.cos(h) * r.lateralOffset;
+        r.z = p0.z + (p1.z - p0.z) * frac - Math.sin(h) * r.lateralOffset;
+        r.y = getTerrainHeight(r.x, r.z, stage) * 0.85; r.heading = h;
+        r.mesh.group.position.set(r.x, r.y, r.z); r.mesh.group.rotation.set(0, h, 0);
+        r.mesh.wheels.forEach((w) => { w.rotation.x += r.currentSpeed * dt * 1.4; });
+      });
+      const pScore = (state.currentLap - 1) * trackPoints.length + ((state.nextCheckpoint - 1 + checkpointGates.length) % checkpointGates.length) * (trackPoints.length / checkpointGates.length);
+      let rank = 1; rivalCars.forEach((r) => { if ((r.lap - 1) * trackPoints.length + r.trackProgress > pScore) rank++; });
+      document.getElementById('hud-pos').textContent = rank;
+      document.getElementById('hud-lap').textContent = Math.min(state.currentLap, state.totalLaps);
+      document.getElementById('hud-time').textContent = formatTime(state.raceTime);
+    }
+
+    const slopeFwd = getTerrainHeight(state.x + nFwdX * 1.8, state.z + nFwdZ * 1.8, stage) * 0.85 - groundY;
+    const slopePitch = -Math.atan2(slopeFwd, 1.8) * 0.6;
+    playerCar.group.position.set(state.x, state.y, state.z);
+    playerCar.group.rotation.set(0, state.heading, 0);
+    playerCar.chassis.rotation.set(slopePitch + state.pitch, 0, state.roll);
+    playerCar.chassis.position.y = state.suspBounce;
+    playerCar.wheels.forEach((w, i) => { w.rotation.x += fwdVel * dt * 1.5; if (i < 2) w.rotation.y = state.steerAngle * 0.7; });
+    playerCar.tailMat.color.setHex(state.brake > 0.1 ? 0xff1111 : 0x7f1d1d);
+
+    const camFrame = document.getElementById('cockpit-frame'), wheelWrap = document.getElementById('steering-wheel-wrap');
+    if (state.cameraMode === 0) {
+      playerCar.group.visible = false; camFrame.classList.remove('hidden-frame'); wheelWrap.style.opacity = '0.88';
+      const camX = state.x + nFwdX * 0.65 - nRightX * 0.25, camZ = state.z + nFwdZ * 0.65 - nRightZ * 0.25, camY = state.y + 1.9 + state.suspBounce * 0.45;
+      camera.position.set(camX, camY, camZ);
+      camera.lookAt(camX + nFwdX * 26, camY - 0.55 - (slopePitch + state.pitch) * 6, camZ + nFwdZ * 26);
+      camera.rotation.z += state.roll * 0.22;
+    } else if (state.cameraMode === 1) {
+      playerCar.group.visible = false; camFrame.classList.add('hidden-frame'); wheelWrap.style.opacity = '0';
+      const camX = state.x + nFwdX * 2.2, camZ = state.z + nFwdZ * 2.2, camY = state.y + 1.75;
+      camera.position.set(camX, camY, camZ); camera.lookAt(camX + nFwdX * 28, camY - 0.5 - slopePitch * 5, camZ + nFwdZ * 28);
+    } else {
+      playerCar.group.visible = true; camFrame.classList.add('hidden-frame'); wheelWrap.style.opacity = '0';
+      const tx = state.x - nFwdX * 9.5, tz = state.z - nFwdZ * 9.5;
+      camera.position.lerp(new THREE.Vector3(tx, Math.max(getTerrainHeight(tx, tz, stage) * 0.85 + 2.6, state.y + 4.3), tz), Math.min(1, dt * 8));
+      camera.lookAt(state.x + nFwdX * 4, state.y + 1.5, state.z + nFwdZ * 4);
+    }
+
+    sound.update(state.rpm, state.throttle, state.slipRatio, state.absActive, state.speedKmh, state.faults.has('P0300'), engineRunning);
+  }
+
+  function updateInstruments() {
+    document.getElementById('steering-wheel-svg').style.transform = `rotate(${-state.steerAngle * 145}deg)`;
+    document.getElementById('rpm-needle').setAttribute('transform', `rotate(${-130 + THREE.MathUtils.clamp(state.rpm / 8000, 0, 1) * 260} 60 60)`);
+    document.getElementById('dig-rpm').textContent = Math.round(state.rpm);
+    document.getElementById('spd-needle').setAttribute('transform', `rotate(${-130 + THREE.MathUtils.clamp(state.speedKmh / 180, 0, 1) * 260} 60 60)`);
+    document.getElementById('dig-spd').textContent = Math.round(state.speedKmh);
+
+    const gText = state.gearDir === 'R' ? 'R' : (state.transMode === 'MT' ? ('M' + state.manualGear) : ('D' + state.gear));
+    document.getElementById('dig-gear').textContent = gText;
+    document.getElementById('dig-gear-mob').textContent = gText;
+
+    const fuelPct = Math.round(state.fuel);
+    document.getElementById('dig-fuel').textContent = fuelPct + '%';
+    document.getElementById('dig-fuel-mob').textContent = '⛽' + fuelPct + '%';
+    const fuelBar = document.getElementById('bar-fuel');
+    fuelBar.style.width = fuelPct + '%';
+    const isLowFuel = fuelPct < 18;
+    fuelBar.className = 'h-full transition-all ' + (isLowFuel ? 'bg-amber-500' : 'bg-cyan-400');
+    document.getElementById('light-fuel').className = isLowFuel ? 'text-amber-400 text-[10px] leading-none blink-slow' : 'text-amber-500/20 text-[10px] leading-none';
+
+    const tempVal = Math.round(state.coolantTemp);
+    document.getElementById('dig-temp').textContent = tempVal + '°C';
+    document.getElementById('bar-temp').style.width = THREE.MathUtils.clamp((tempVal - 50) / 80 * 100, 10, 100) + '%';
+    document.getElementById('dig-oil').textContent = state.oilPressure.toFixed(1);
+    document.getElementById('dig-batt').textContent = state.batteryVolt.toFixed(1) + 'V';
+
+    if (!document.getElementById('obd-modal').classList.contains('hidden')) {
+      document.getElementById('obd-temp').textContent = tempVal + '°C';
+      document.getElementById('obd-oil').textContent = state.oilPressure.toFixed(1) + 'b';
+      document.getElementById('obd-batt').textContent = state.batteryVolt.toFixed(1) + 'V';
+      document.getElementById('obd-fuel').textContent = fuelPct + '%';
+      document.getElementById('obd-health').textContent = Math.round(state.engineHealth) + '%';
+    }
+
+    const lightAbs = document.getElementById('light-abs'), toggleAbsBtn = document.getElementById('toggle-abs');
+    if (state.absActive) { lightAbs.className = 'text-amber-400 blink-fast'; toggleAbsBtn.classList.add('is-intervening'); }
+    else if (!state.absEnabled || state.faults.has('C0035')) { lightAbs.className = 'text-amber-400 drop-shadow-[0_0_6px_#f59e0b]'; toggleAbsBtn.classList.remove('is-intervening'); }
+    else { lightAbs.className = 'text-amber-400/25'; toggleAbsBtn.classList.remove('is-intervening'); }
+
+    const lightEsc = document.getElementById('light-esc'), toggleEscBtn = document.getElementById('toggle-esc');
+    if (state.escActive) { lightEsc.className = 'text-amber-400 blink-fast'; toggleEscBtn.classList.add('is-intervening'); }
+    else if (!state.escEnabled || state.faults.has('U0121')) { lightEsc.className = 'text-amber-400 drop-shadow-[0_0_6px_#f59e0b]'; toggleEscBtn.classList.remove('is-intervening'); }
+    else { lightEsc.className = 'text-amber-400/25'; toggleEscBtn.classList.remove('is-intervening'); }
+
+    const intBanner = document.getElementById('intervention-banner');
+    if (state.absActive && state.escActive) { intBanner.classList.remove('hidden'); document.getElementById('intervention-text').textContent = '⚡ ABS & ESC 作動中!'; }
+    else if (state.absActive) { intBanner.classList.remove('hidden'); document.getElementById('intervention-text').textContent = '⚡ ABS 作動中!'; }
+    else if (state.escActive) { intBanner.classList.remove('hidden'); document.getElementById('intervention-text').textContent = '⚡ ESC 横滑り防止作動中!'; }
+    else intBanner.classList.add('hidden');
+
+    const epill = document.getElementById('emergency-pill');
+    const etxt = document.getElementById('emergency-pill-text');
+    if (state.emergencyPullover === 'pulling') {
+      epill.classList.remove('hidden');
+      etxt.textContent = '🚨 異常検知！路肩へ自動退避・停車中';
+    } else if (state.emergencyPullover === 'stopped') {
+      epill.classList.remove('hidden');
+      etxt.textContent = '🛑 路肩停車完了（OBD画面で整備）';
+    } else if (state.engineStalled) {
+      epill.classList.remove('hidden');
+      etxt.textContent = '🛑 エンジン停止中（OBD画面で整備）';
+    } else {
+      epill.classList.add('hidden');
+    }
+
+    document.getElementById('light-mil').className = state.faults.has('P0300') ? 'text-amber-400 blink-slow' : 'text-amber-500/25';
+    document.getElementById('light-temp').className = state.faults.has('P0217') ? 'text-red-500 blink-fast' : 'text-red-500/25';
+    document.getElementById('light-oil').className = state.faults.has('P0520') ? 'text-red-500 blink-slow' : 'text-red-500/25';
+    document.getElementById('light-batt').className = state.faults.has('P0562') ? 'text-red-500' : 'text-red-500/25';
+  }
+
+  function formatTime(sec) {
+    return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}.${Math.floor((sec % 1) * 10)}`;
+  }
+
+  function finishRace() {
+    state.raceFinished = true;
+    const rank = document.getElementById('hud-pos').textContent;
+    document.getElementById('finish-rank').textContent = rank + (rank === '1' ? 'st' : rank === '2' ? 'nd' : rank === '3' ? 'rd' : 'th');
+    document.getElementById('finish-stage').textContent = STAGES[state.stageIdx].name;
+    document.getElementById('finish-time').textContent = formatTime(state.raceTime);
+    document.getElementById('finish-errors').textContent = state.errorCount;
+    document.getElementById('finish-modal').classList.remove('hidden');
+    sound.playBeep(880, 0.25); setTimeout(() => sound.playBeep(1100, 0.35), 180);
+  }
+
+  function updateStageUI() {
+    const st = STAGES[state.stageIdx];
+    document.getElementById('hud-stage-badge').style.background = st.badge;
+    document.getElementById('hud-stage-name').textContent = `STAGE ${st.id + 1}: ${st.name}`;
+    document.getElementById('navi-stage-short').textContent = st.name;
+    document.getElementById('hud-mode-label').textContent = state.mode === 'race' ? `レースモード / ${state.totalLaps}LAP` : 'フリー走行モード';
+    document.getElementById('race-hud').classList.toggle('hidden', state.mode !== 'race');
+  }
+
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+    lastTime = now;
+    stepPhysics(dt); updateInstruments(); drawNavigation(); renderer.render(scene, camera);
+  }
+
+  // =========================================================
+  // 8. UI WIRING
+  // =========================================================
+  function renderStageCards() {
+    const grid = document.getElementById('stage-grid');
+    grid.innerHTML = STAGES.map((st) => `
+      <button type="button" data-stage="${st.id}" class="stage-card text-left rounded-xl border-2 p-2.5 transition ${st.id === state.stageIdx ? 'border-cyan-400 bg-cyan-500/15' : 'border-slate-700/80 bg-slate-800/55 hover:border-slate-500'}">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${st.badge}"></span><span class="text-xs sm:text-sm font-black text-white">${st.id + 1}. ${st.name}</span></div>
+          <span class="font-digital text-[9px] font-bold text-slate-300">GRIP ${Math.round(st.grip * 100)}%</span>
+        </div>
+        <div class="text-[10px] text-slate-300 mt-1">${st.desc}</div>
+      </button>`).join('');
+    grid.querySelectorAll('.stage-card').forEach((btn) => {
+      btn.addEventListener('click', () => { state.stageIdx = Number(btn.dataset.stage); renderStageCards(); });
+    });
+  }
+  renderStageCards();
+
+  const modeRaceBtn = document.getElementById('mode-race'), modeFreeBtn = document.getElementById('mode-free');
+  const syncModeButtons = () => {
+    modeRaceBtn.className = 'rounded-xl border-2 px-3 py-2 text-left transition ' + (state.mode === 'race' ? 'border-amber-400 bg-amber-500/15' : 'border-slate-700 bg-slate-800/60');
+    modeFreeBtn.className = 'rounded-xl border-2 px-3 py-2 text-left transition ' + (state.mode === 'free' ? 'border-cyan-400 bg-cyan-500/15' : 'border-slate-700 bg-slate-800/60');
+  };
+  modeRaceBtn.addEventListener('click', () => { state.mode = 'race'; syncModeButtons(); });
+  modeFreeBtn.addEventListener('click', () => { state.mode = 'free'; syncModeButtons(); });
+
+  document.getElementById('btn-start-drive').addEventListener('click', () => {
+    sound.init(); state.started = true; state.paused = false;
+    document.getElementById('menu-modal').classList.add('hidden');
+    document.getElementById('btn-close-menu').classList.remove('hidden');
+    buildStage(state.stageIdx);
+    if (state.etcCardInserted) speakJa('ETCカードが挿入されています');
+  });
+  document.getElementById('btn-menu').addEventListener('click', () => { state.paused = true; renderStageCards(); document.getElementById('menu-modal').classList.remove('hidden'); });
+  document.getElementById('btn-close-menu').addEventListener('click', () => { state.paused = false; document.getElementById('menu-modal').classList.add('hidden'); });
+  document.getElementById('chk-touch').addEventListener('change', (e) => { document.getElementById('touch-controls').style.display = e.target.checked ? 'flex' : 'none'; });
+
+  const camLabels = ['運転席', 'ボンネット', '後方視点'];
+  const cycleCamera = () => { state.cameraMode = (state.cameraMode + 1) % 3; document.getElementById('btn-camera-label').textContent = camLabels[state.cameraMode]; };
+  document.getElementById('btn-camera').addEventListener('click', cycleCamera);
+  document.getElementById('btn-sound').addEventListener('click', () => { sound.init(); document.getElementById('btn-sound-label').textContent = sound.toggleMute() ? '🔇' : '🔊'; });
+  document.getElementById('btn-voice').addEventListener('click', () => {
+    state.voiceEnabled = !state.voiceEnabled;
+    document.getElementById('btn-voice-label').textContent = state.voiceEnabled ? '🗣' : '🔕';
+    if (!state.voiceEnabled && 'speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+      sound.ducking = false;
+      sound.resetContext();
+    }
+    showToast(state.voiceEnabled ? '音声案内 ON' : '音声案内 OFF（エンジン音のみ）');
+  });
+
+  const toggleTrans = () => {
+    sound.init(); state.transMode = state.transMode === 'AT' ? 'MT' : 'AT'; state.manualGear = state.gear;
+    sound.playBeep(state.transMode === 'MT' ? 620 : 480, 0.08);
+    showToast(state.transMode === 'MT' ? 'マニュアル (MT)' : 'オートマ (AT)'); updateFeatureButtonsUI();
+  };
+  const shiftUp = () => { if (state.transMode === 'MT' && state.manualGear < 6) { state.manualGear++; sound.playShiftPop(); } };
+  const shiftDown = () => { if (state.transMode === 'MT' && state.manualGear > 1) { state.manualGear--; sound.playShiftPop(); } };
+  document.getElementById('btn-trans-mode').addEventListener('click', toggleTrans);
+  document.getElementById('btn-shift-up').addEventListener('click', shiftUp);
+  document.getElementById('btn-shift-down').addEventListener('click', shiftDown);
+  document.getElementById('touch-shift-up').addEventListener('click', shiftUp);
+  document.getElementById('touch-shift-down').addEventListener('click', shiftDown);
+
+  const toggleCruise = () => {
+    sound.init();
+    if (!state.cruiseOn) {
+      state.cruiseOn = true; state.cruiseSpeed = Math.max(40, Math.min(130, Math.round(state.speedKmh / 5) * 5 || 70));
+      sound.playBeep(700, 0.09); showToast(`ACC追従＋自動操舵 ON (${state.cruiseSpeed}km/h)`);
+      speakJa('アダプティブクルーズと自動操舵を開始します');
+    } else { state.cruiseOn = false; state.emergencyPullover = false; sound.playBeep(360, 0.09); showToast('ACC OFF'); }
+    updateFeatureButtonsUI();
+  };
+  document.getElementById('btn-cc').addEventListener('click', toggleCruise);
+  document.getElementById('btn-cc-plus').addEventListener('click', () => { state.cruiseSpeed = Math.min(150, state.cruiseSpeed + 10); updateFeatureButtonsUI(); sound.playBeep(640, 0.05); });
+  document.getElementById('btn-cc-minus').addEventListener('click', () => { state.cruiseSpeed = Math.max(20, state.cruiseSpeed - 10); updateFeatureButtonsUI(); sound.playBeep(440, 0.05); });
+
+  // ETC Card toggle
+  document.getElementById('btn-etc-card').addEventListener('click', () => {
+    sound.init(); state.etcCardInserted = !state.etcCardInserted; sound.playEtcChime();
+    setTimeout(() => speakJa(state.etcCardInserted ? 'イーティーシーカードが挿入されました' : 'イーティーシーカードが抜かれました'), 220);
+    updateFeatureButtonsUI();
+  });
+
+  // PA & Quick Refuel Buttons
+  document.getElementById('btn-pa-refuel').addEventListener('click', () => { sound.init(); refuelVehicle(); });
+  document.getElementById('btn-pa-rest').addEventListener('click', () => { sound.init(); repairAllFaults(); refuelVehicle(); showToast('PA休憩＆フル整備完了！'); });
+  document.getElementById('btn-quick-fuel').addEventListener('click', () => { sound.init(); refuelVehicle(); });
+  document.getElementById('btn-obd-refuel').addEventListener('click', () => { sound.init(); refuelVehicle(); });
+
+  const toggleLights = () => { sound.init(); state.lightsOn = !state.lightsOn; sound.playBeep(520, 0.06); updateFeatureButtonsUI(); };
+  const toggleWiper = () => { sound.init(); state.wiperOn = !state.wiperOn; sound.playBeep(480, 0.06); updateFeatureButtonsUI(); };
+  const toggleHazard = () => { sound.init(); state.hazardOn = !state.hazardOn; sound.playRelayTick(true); updateFeatureButtonsUI(); };
+  const honkHorn = () => { sound.init(); sound.playHorn(); };
+  document.getElementById('btn-lights').addEventListener('click', toggleLights);
+  document.getElementById('btn-wiper').addEventListener('click', toggleWiper);
+  document.getElementById('btn-hazard').addEventListener('click', toggleHazard);
+  document.getElementById('btn-horn').addEventListener('click', honkHorn);
+
+  const toggleABS = () => {
+    sound.init(); if (state.faults.has('C0035')) { sound.playWarningChime(); document.getElementById('obd-modal').classList.remove('hidden'); return; }
+    state.absEnabled = !state.absEnabled; sound.playBeep(state.absEnabled ? 660 : 330, 0.08); updateFaultUI();
+  };
+  const toggleESC = () => {
+    sound.init(); if (state.faults.has('U0121')) { sound.playWarningChime(); document.getElementById('obd-modal').classList.remove('hidden'); return; }
+    state.escEnabled = !state.escEnabled; sound.playBeep(state.escEnabled ? 660 : 330, 0.08); updateFaultUI();
+  };
+  document.getElementById('toggle-abs').addEventListener('click', toggleABS);
+  document.getElementById('toggle-esc').addEventListener('click', toggleESC);
+
+  document.getElementById('btn-drive-mode').addEventListener('click', (e) => { sound.init(); state.driveMode = state.driveMode === '4H' ? '4L' : '4H'; e.currentTarget.textContent = state.driveMode; sound.playBeep(500, 0.07); });
+  document.getElementById('btn-gear-toggle').addEventListener('click', () => { sound.init(); state.gearDir = state.gearDir === 'D' ? 'R' : 'D'; sound.playBeep(state.gearDir === 'R' ? 420 : 580, 0.09); });
+  document.getElementById('btn-reset').addEventListener('click', () => { sound.init(); resetVehicle(false); sound.playBeep(480, 0.1); });
+  function renderNaviDestinations() {
+    const list = document.getElementById('navi-dest-list');
+    list.innerHTML = destinations.map((d, i) => {
+      const dist = Math.round(Math.hypot(d.x - state.x, d.z - state.z));
+      const active = state.destination && state.destination.name === d.name;
+      return `<button type="button" data-dest="${i}" class="dest-btn w-full flex items-center justify-between rounded-xl border ${active ? 'border-fuchsia-400 bg-fuchsia-500/20' : 'border-cyan-900/80 bg-slate-900/85 hover:border-cyan-400'} px-3 py-2 text-left transition">
+        <span class="text-xs font-extrabold text-white">${active ? '🎯 ' : '📍 '}${d.name}</span>
+        <span class="font-digital text-[10px] font-bold text-cyan-300">${dist}m</span>
+      </button>`;
+    }).join('');
+    list.querySelectorAll('.dest-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const d = destinations[Number(btn.dataset.dest)];
+        state.destination = d;
+        state.destArrived = false;
+        updateDestBeacon();
+        sound.playBeep(720, 0.09);
+        document.getElementById('navi-stage-short').textContent = '→ ' + d.name;
+        document.getElementById('navi-modal').classList.add('hidden');
+        state.paused = false;
+        showToast(`🎯 目的地設定: ${d.name}`);
+        setTimeout(() => speakJa(`目的地を、${d.name}に設定しました`), 180);
+      });
+    });
+  }
+  document.getElementById('navi-card').addEventListener('click', () => {
+    state.paused = true;
+    renderNaviDestinations();
+    document.getElementById('navi-modal').classList.remove('hidden');
+  });
+  document.getElementById('btn-close-navi').addEventListener('click', () => {
+    state.paused = false;
+    document.getElementById('navi-modal').classList.add('hidden');
+  });
+  document.getElementById('btn-clear-dest').addEventListener('click', () => {
+    state.destination = null;
+    state.destArrived = false;
+    updateDestBeacon();
+    document.getElementById('navi-stage-short').textContent = STAGES[state.stageIdx].name;
+    document.getElementById('nav-auto-badge').classList.add('hidden');
+    renderNaviDestinations();
+  });
+  document.querySelectorAll('.navi-zoom-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.naviZoom = Number(btn.dataset.zoom);
+      document.querySelectorAll('.navi-zoom-btn').forEach((b) => {
+        const on = Number(b.dataset.zoom) === state.naviZoom;
+        b.className = 'navi-zoom-btn rounded-lg px-2.5 py-1 text-[10px] ' + (on ? 'bg-cyan-600 text-slate-950 font-black' : 'bg-slate-800 text-slate-200 font-bold border border-slate-600');
+      });
+    });
+  });
+
+  const openOBD = () => { state.paused = true; updateFaultUI(); document.getElementById('obd-modal').classList.remove('hidden'); };
+  document.getElementById('btn-obd').addEventListener('click', openOBD);
+  document.getElementById('error-popup').addEventListener('click', openOBD);
+  document.getElementById('btn-close-obd').addEventListener('click', () => { state.paused = false; document.getElementById('obd-modal').classList.add('hidden'); });
+  document.getElementById('btn-repair-all').addEventListener('click', () => { sound.init(); repairAllFaults(); });
+  document.querySelectorAll('.fault-test-btn').forEach((btn) => btn.addEventListener('click', () => { sound.init(); triggerFault(btn.dataset.fault); }));
+
+  document.getElementById('btn-retry-race').addEventListener('click', () => { document.getElementById('finish-modal').classList.add('hidden'); resetVehicle(true); });
+  document.getElementById('btn-next-stage').addEventListener('click', () => { document.getElementById('finish-modal').classList.add('hidden'); buildStage((state.stageIdx + 1) % STAGES.length); });
+
+  function bindHoldButton(id, key) {
+    const el = document.getElementById(id);
+    const setActive = (val, e) => { if (e) e.preventDefault(); sound.init(); state.input[key] = val; el.classList.toggle('active', val); };
+    el.addEventListener('pointerdown', (e) => { el.setPointerCapture?.(e.pointerId); setActive(true, e); });
+    el.addEventListener('pointerup', (e) => setActive(false, e));
+    el.addEventListener('pointercancel', (e) => setActive(false, e));
+    el.addEventListener('pointerleave', (e) => setActive(false, e));
+  }
+  bindHoldButton('touch-left', 'left'); bindHoldButton('touch-right', 'right');
+  bindHoldButton('touch-gas', 'gas'); bindHoldButton('touch-brake', 'brake');
+
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+    if (k === 'w' || k === 'arrowup') state.input.gas = true;
+    if (k === 's' || k === 'arrowdown' || k === ' ') state.input.brake = true;
+    if (k === 'a' || k === 'arrowleft') state.input.left = true;
+    if (k === 'd' || k === 'arrowright') state.input.right = true;
+    if (k === 'c') cycleCamera(); if (k === 'b') toggleABS(); if (k === 'v') toggleESC();
+    if (k === 't') toggleTrans(); if (k === 'e') shiftUp(); if (k === 'q') shiftDown();
+    if (k === 'k') toggleCruise(); if (k === 'l') toggleLights(); if (k === 'p') toggleWiper();
+    if (k === 'h') toggleHazard(); if (k === 'g') honkHorn(); if (k === 'r') resetVehicle(false);
+    if (k === 'm') document.getElementById('btn-sound').click();
+  });
+  window.addEventListener('keyup', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'w' || k === 'arrowup') state.input.gas = false;
+    if (k === 's' || k === 'arrowdown' || k === ' ') state.input.brake = false;
+    if (k === 'a' || k === 'arrowleft') state.input.left = false;
+    if (k === 'd' || k === 'arrowright') state.input.right = false;
+  });
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // Revive Web Audio on any user tap/key (iOS Safari speechSynthesis fix)
+  window.addEventListener('pointerdown', () => sound.ensureRunning(), { passive: true });
+  window.addEventListener('keydown', () => sound.ensureRunning(), { passive: true });
+
+  buildStage(0); updateFaultUI(); updateFeatureButtonsUI();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
